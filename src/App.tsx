@@ -8,7 +8,7 @@ import { MindMap } from './MindMap';
 
 type Sel = { kind: string; id: string } | null;
 const NAV: [string, string, string][] = [
-    ['overview', 'النظرة العامة', '◈'], ['projects', 'المشاريع', '▣'], ['mindmap', 'الخرائط الذهنية', '✺'], ['tasks', 'المهام', '☑'],
+    ['overview', 'الرئيسية', '◈'], ['newsintel', 'الرصد والتحليل والتنبؤ', '⌕'], ['projects', 'المشروعات', '▣'], ['mindmap', 'الخرائط الذهنية', '✺'], ['tasks', 'المهام', '☑'],
     ['videos', 'الفيديوهات', '▶'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['log', 'سجل النشاط', '≣'],
     ['intel', 'الذكاء', '✦'], ['files', 'الملفات', '❐'], ['audit', 'التدقيق اليومي', '✔'], ['settings', 'الإعدادات', '⚙'],
 ];
@@ -56,7 +56,7 @@ export function App() {
 
     return <div className="cc-root" dir="rtl" lang="ar">
         <aside className={'cc-side' + (menu ? ' is-open' : '')}>
-            <div className="cc-brand"><span className="cc-logo">◈</span><div><b>مركز قيادة الأنشطة</b><small>نسخة الذكاء</small></div></div>
+            <div className="cc-brand"><span className="cc-logo">◈</span><div><b>مركز القيادة الإعلامي</b><small>نسخة الذكاء</small></div></div>
             <nav>{NAV.map(([id, label, ic2]) => <button key={id} type="button" className={'cc-nav' + (view === id ? ' is-on' : '')} onClick={() => go(id)}><span>{ic2}</span>{label}{id === 'intel' && hi > 0 && <em>{hi}</em>}</button>)}</nav>
             <div className="cc-side-f"><div className={'cc-dot ' + (dbOk ? 'ok' : 'er')} />{dbOk ? 'قاعدة البيانات سليمة' : 'مشاكل في سلامة البيانات'}</div>
         </aside>
@@ -77,6 +77,7 @@ export function App() {
             <main className="cc-body">
                 {loading ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
+                    {view === 'newsintel' && <NewsIntelligence />}
                     {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} />}
                     {view === 'mindmap' && <MindMap d={d} now={now} open={open} />}
                     {view === 'tasks' && <Tasks d={d} now={now} open={open} push={push} nid={nid} ops={ops} />}
@@ -93,6 +94,46 @@ export function App() {
         </div>
         {sel && <Drawer d={d} sel={sel} close={() => setSel(null)} open={open} push={push} />}
         <nav className="cc-bottom">{NAV.slice(0, 5).map(([id, label, ic2]) => <button key={id} type="button" className={view === id ? 'is-on' : ''} onClick={() => go(id)}><span>{ic2}</span>{label}</button>)}<button type="button" onClick={() => setMenu(!menu)}><span>☰</span>المزيد</button></nav>
+    </div>;
+}
+
+// ---------- Media news intelligence ----------
+function NewsIntelligence() {
+    const streams = [
+        { name: 'الأخبار المحلية – المحلة الكبرى والغربية', scope: 'مصادر محلية ورسمية وصحفية', state: 'بانتظار ربط المصادر' },
+        { name: 'الشأن المصري والسياسات العامة', scope: 'الجهات الرسمية والبرلمان والوزارات', state: 'بانتظار ربط المصادر' },
+        { name: 'الاقتصاد والأسواق', scope: 'الذهب والطاقة والبترول والتعدين والغلال والمحاصيل', state: 'بانتظار ربط المصادر' },
+        { name: 'الرياضة والثقافة والموضوعات العامة', scope: 'مصادر الأخبار والمنصات العامة', state: 'بانتظار ربط المصادر' },
+        { name: 'النشاط النيابي والحزبي', scope: 'البيانات الرسمية والأنشطة التي يحددها المستخدم', state: 'مراقبة مقيدة' },
+    ];
+    const stages = [
+        ['الرصد', 'جمع الإشارات من المصادر المحددة مع حفظ الرابط ووقت النشر.'],
+        ['التحقق', 'مطابقة الخبر مع مصدر أصلي أو مصدر مستقل، وكشف التكرار والتضارب.'],
+        ['التتبع', 'ربط التحديثات بالخبر الأصلي وبناء خط زمني لتطور القضية.'],
+        ['التحليل', 'قياس سرعة الانتشار والاهتمام والتحولات في الموضوعات.'],
+        ['التنبؤ', 'تقدير احتمالات التصاعد أو الخفوت بناءً على بيانات مرصودة واتجاهات سابقة، مع درجة ثقة وأسباب واضحة.'],
+        ['التوزيع التحريري', 'اقتراح الصفحات المناسبة دون تجاوز سياسة النشر الخاصة بكل صفحة.'],
+    ];
+    return <div className="cc-grid">
+        <Sec title="مركز الرصد والتحليل والتنبؤ">
+            <p>وحدة استخبارات إعلامية مركزية تلتقط الإشارات المبكرة، وتتابع تطور القضايا، ثم تحوّل النتائج إلى فرص وتوصيات تحريرية للمشروعات التابعة.</p>
+            <div className="cc-facts"><span>حالة الربط: غير مكتمل</span><span>مصادر حية: لم يتم توصيلها بعد</span><span>تنبؤات مؤكدة: لا توجد</span></div>
+            <small className="cc-note">لا تعرض هذه النسخة بيانات رصد حية أو توقعات فعلية. لن تظهر نتائج أو درجات ثقة قبل توصيل المصادر وتسجيل بيانات قابلة للتحقق.</small>
+        </Sec>
+        <Sec title="مسارات الرصد">
+            <div className="cc-cards">{streams.map((x) => <article className="cc-card cc-proj" key={x.name}><div className="cc-row"><b>{x.name}</b><Badge s={x.state} /></div><small>{x.scope}</small></article>)}</div>
+        </Sec>
+        <Sec title="دورة الاستخبارات الإعلامية">
+            <div className="cc-cards">{stages.map(([name, desc], i) => <article className="cc-card cc-proj" key={name}><div className="cc-row"><b>{i + 1}. {name}</b></div><small>{desc}</small></article>)}</div>
+        </Sec>
+        <Sec title="قواعد الثقة والانضباط">
+            <ul className="cc-list">
+                <li><b>الخبر ليس توقعًا:</b><p>يُفصل بوضوح بين المعلومة المؤكدة، والإشارة الأولية، والتحليل، والسيناريو المتوقع.</p></li>
+                <li><b>كل نتيجة لها مصدر:</b><p>يُحفظ الرابط والتوقيت واسم المصدر، مع إظهار التعارضات وعدم اليقين.</p></li>
+                <li><b>التنبؤ احتمالي:</b><p>لا يُعرض كتأكيد أو حقيقة، ويُراجع لاحقًا بمقارنة التوقع بما حدث فعليًا.</p></li>
+                <li><b>التوزيع لا يمنح صلاحية نشر:</b><p>تُطبق سياسة كل صفحة على حدة، ولا ينتج عن الرصد نشر تلقائي أو تجاوز للموافقة المطلوبة.</p></li>
+            </ul>
+        </Sec>
     </div>;
 }
 
