@@ -1,35 +1,33 @@
 # Activity Command Center
 
-A private, owner-only dashboard, published as a hosted File at
-https://files.instinct.com/0p2pgk4888kn (generation 12). It is the owner's one
-working picture of his own projects: what is open, what is late, what was
-decided, and what the next action is.
+لوحة قيادة شخصية خاصة بصاحبها لإدارة المشاريع والطلبات والمهام والتعليمات والفيديوهات والحسابات والملفات وسجل النشاط.
 
-## What the code does
+النسخة المستضافة: https://files.instinct.com/0p2pgk4888kn (generation 12، بحسب سجل الاستعادة الموثق في النسخة السابقة من README). يجب التحقق من صلاحية الرابط وإعدادات الوصول من منصة File.
 
-- `src/App.tsx` - the whole UI in one component tree: overview KPIs, projects,
-  per-project mind maps, tasks, videos, accounts, standing instructions, the
-  activity log, an intelligence view, files, a daily audit and settings.
-- `src/engine.ts` - pure functions over the stored records: KPIs, integrity
-  checks, overdue detection, search, CSV export, and the local operation log
-  that records edits made in the browser.
-- `src/data.ts` - the data snapshot, generated from the owner's real records on
-  2026-12-04T23:01:35Z (projects, requests, tasks, instructions, videos,
-  accounts, files, events). Its own header says to regenerate it rather than
-  hand-edit it.
-- `src/MindMap.tsx`, `src/style.css`, `src/main.tsx` - the mind-map view, styles
-  and the entry point.
+## محتويات المصدر
 
-## State
+- `src/App.tsx`: واجهة اللوحة وأقسامها وتفاعلاتها.
+- `src/engine.ts`: حساب المؤشرات، فحص سلامة البيانات، التحليلات، البحث وتصدير CSV.
+- `src/data.ts`: لقطة بيانات أساسية مولدة من السجلات.
+- `src/MindMap.tsx`: عرض الخرائط الذهنية للمشاريع والمهام والاعتماديات.
+- `src/main.tsx`: نقطة الدخول، وتغليف التطبيق عبر `FileRouter`.
+- `src/style.css`: تنسيقات الواجهة.
 
-- Source recovered on 8 December 2026 by restoring the published revision of the
-  File (generation 12). That is the same revision that serves the live page
-  today. There is no earlier git history: this is the first commit.
-- Edits made in the app never reach this repository. They are kept in the
-  browser's local storage under `acc-ops.v1` and applied over `data.ts` when the
-  page loads.
-- **It will not build or run on its own.** The code imports `@instinct/files`
-  (`FileRouter`, `useLocalState`, `CopyButton`), the host's component library,
-  which is not a public package, and the File's source has no `package.json`,
-  lockfile or build config. Nothing was invented to fill that gap.
-- Not included: a rendered copy of the page, and the File's own data records.
+## حالة البناء والتشغيل
+
+**المستودع ليس مشروعًا مستقلًا قابلًا للبناء أو التشغيل بمفرده.** لا يحتوي `package.json` أو lockfile أو إعداد بناء. ويعتمد على حزمة المستضيف الخاصة `@instinct/files`، ومنها `FileRouter` و`useLocalState` و`CopyButton`. لا تستبدل هذه الاعتماديات بحزم تخمينية ولا تضف إعداد بناء غير مستعاد من المشروع الأصلي.
+
+## نموذج البيانات والحفظ
+
+- `src/data.ts` لقطة أساسية مولدة بتاريخ `2026-12-04T23:01:35Z`؛ ليست اتصالًا حيًا بمصادر المشاريع.
+- التعديلات التي ينشئها المستخدم داخل الواجهة تحفظ محليًا في المتصفح عبر `useLocalState` بالمفتاح `acc-ops.v1`.
+- يعيد زر إعادة الحساب حساب المؤشرات من البيانات المضمنة والتعديلات المحلية؛ لا يسحب نسخة أحدث من GitHub ولا يزامن بين الأجهزة.
+- إعادة ضبط بيانات المتصفح أو تغيير الجهاز قد يفقد التعديلات المحلية ما لم تُصدّر أو تُحفظ بطريقة أخرى يدعمها المستضيف.
+
+## وثائق التشغيل
+
+راجع [حدود التشغيل والاستعادة](docs/OPERATING-MODEL.md) قبل محاولة بناء نسخة مستقلة أو نقل اللوحة إلى استضافة أخرى.
+
+## ملاحظات أمنية
+
+الواجهة لا تُظهر في المصدر مسار مصادقة مستقلًا خاصًا بها؛ الوصول الخاص يعتمد على إعدادات واستضافة File. تحقق من صلاحيات مشاركة الملف داخل المستضيف، ولا تعتبر وصف "خاص" في README بديلًا عن فحص إعدادات الوصول الفعلية. لا تنشر `src/data.ts` أو نسخة مبنية من اللوحة علنًا؛ قد تحتوي على سجلات تشغيلية شخصية.
