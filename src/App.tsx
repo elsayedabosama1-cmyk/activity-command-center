@@ -5,7 +5,7 @@ import {
     applyOps, audit, cairoDay, fmtDate, fmtDay, integrity, intelligence, isOverdue, kpis, pname, projectStats, search, toCSV, norm,
 } from './engine';
 import { MindMap } from './MindMap';
-import { exportOpsBundle, parseOpsBundle, mergeOps, describeImport } from './ops-backup';
+import { exportOpsBundle, parseOpsBundle, mergeOps, describeImport, assuranceText } from './ops-backup';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
@@ -444,7 +444,7 @@ function BackupPanel({ ops, setOps }: any) {
     const check = () => {
         const r = parseOpsBundle(text);
         setPreview(r);
-        setMsg(r.ok ? ('النسخة سليمة: ' + r.ops.length + ' تعديل جاهز للاستيراد.') : ('النسخة مرفوضة: ' + (r.errors[0] || 'سبب غير معروف')));
+        setMsg(r.ok ? ('النسخة فيها ' + r.ops.length + ' تعديل جاهز للاستيراد. ' + assuranceText(r.assurance)) : ('النسخة مرفوضة: ' + (r.errors[0] || 'سبب غير معروف')));
     };
     const apply = () => {
         const r = preview || parseOpsBundle(text);
@@ -457,7 +457,8 @@ function BackupPanel({ ops, setOps }: any) {
         setText('');
     };
     return <Sec title="تعديلات للاستيراد (نقل بين الأجهزة / استرجاع)">
-        <p>التعديلات هنا محفوظة في هذا المتصفح فقط. صدّرها كنسخة، ولصقها في جهاز تاني أو بعد مسح بيانات المتصفح، واستوردها. النسخة فيها بصمة بتتأكد إن النص ما اتغيرش.</p>
+        <p>التعديلات هنا محفوظة في هذا المتصفح فقط. صدّرها كنسخة، ولصقها في جهاز تاني أو بعد مسح بيانات المتصفح، واستوردها.</p>
+        <p className="cc-note">البصمة اللي في النسخة وظيفتها كشف التلف: لو النص اتقطع أو اتغيّر بالغلط أثناء النسخ، البصمة مش هتطابق والاستيراد هيترفض. البصمة دي <b>مش</b> توقيع رقمي، ومش بتمنع حد يعدّل النسخة عن قصد ويحسب بصمة جديدة. النسخ القديمة ({'{'}localEdits{'}'}) مفيهاش بصمة أصلًا، فضماناتها أضعف.</p>
         <textarea readOnly className="cc-ta" value={bundle} />
         <div className="cc-mv"><CopyButton text={bundle} label={'نسخ نسخة التعديلات (' + (ops || []).length + ')'} compact /></div>
         <h4>استيراد</h4>
@@ -470,7 +471,9 @@ function BackupPanel({ ops, setOps }: any) {
         </div>
         {msg && <small className="cc-note">{msg}</small>}
         {preview && preview.errors && preview.errors.length > 0 && <ul className="cc-list">{preview.errors.map((e: string, i: number) => <li key={i}>{e}</li>)}</ul>}
-        <small className="cc-note">لو البصمة مش مطابقة، الاستيراد بيترفض: معناها النص اتقطع أو اتعدّل بعد التصدير.</small>
+        {preview && preview.warnings && preview.warnings.length > 0 && <ul className="cc-list">{preview.warnings.map((w: string, i: number) => <li key={i}>{w}</li>)}</ul>}
+        {preview && preview.rejected && preview.rejected.length > 0 && <small className="cc-note">اترفض {preview.rejected.length} تعديل. أول سبب: {preview.rejected[0].reason}</small>}
+        <small className="cc-note">لو البصمة مش مطابقة، الاستيراد بيترفض: معناها النص اتقطع أو اتعدّل بعد التصدير. الحقل اللي أطول من الحد المسموح بيترفض كامل، وما بيتقصّش بصمت.</small>
     </Sec>;
 }
 
