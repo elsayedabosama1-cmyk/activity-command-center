@@ -46,7 +46,7 @@ export function App() {
     const insights = useMemo(() => intelligence(d, now), [d, now]);
     const hi = insights.filter((i) => i.sev === 'عالية').length;
     useEffect(() => { setLoading(true); const t = setTimeout(() => setLoading(false), 500); return () => clearTimeout(t); }, []);
-    useEffect(() => { const t = setInterval(() => { setNow(new Date()); setSyncedAt(new Date()); }, 60000); return () => clearInterval(t); }, []);
+    useEffect(() => { const t = setInterval(() => { setNow(new Date()); }, 60000); return () => clearInterval(t); }, []);
     const sync = () => { const t = new Date(); setNow(t); setSyncedAt(t); setSyncMsg('أُعيد حساب كل شيء من البيانات المضمنة في هذه النسخة'); setTimeout(() => setSyncMsg(''), 4000); };
     const push = (o: Op) => setOps([...(ops || []), o]);
     const nid = (p: string, col: Rec[]) => p + 'L' + String(col.filter((x) => x.local).length + 1).padStart(3, '0');
