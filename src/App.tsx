@@ -5,10 +5,11 @@ import {
     applyOps, audit, cairoDay, fmtDate, fmtDay, integrity, intelligence, isOverdue, kpis, pname, projectStats, search, toCSV, norm,
 } from './engine';
 import { MindMap } from './MindMap';
+import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
 const NAV: [string, string, string][] = [
-    ['overview', 'الرئيسية', '◈'], ['newsintel', 'الرصد والتحليل والتنبؤ', '⌕'], ['projects', 'المشروعات', '▣'], ['mindmap', 'الخرائط الذهنية', '✺'], ['tasks', 'المهام', '☑'],
+    ['overview', 'الرئيسية', '◈'], ['mediaops', 'إدارة المشروعات الإعلامية', '▣'], ['newsintel', 'الرصد والتحليل والتنبؤ', '⌕'], ['projects', 'المشروعات', '▤'], ['mindmap', 'الخرائط الذهنية', '✺'], ['tasks', 'المهام', '☑'],
     ['videos', 'الفيديوهات', '▶'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['log', 'سجل النشاط', '≣'],
     ['intel', 'الذكاء', '✦'], ['files', 'الملفات', '❐'], ['audit', 'التدقيق اليومي', '✔'], ['settings', 'الإعدادات', '⚙'],
 ];
@@ -77,6 +78,7 @@ export function App() {
             <main className="cc-body">
                 {loading ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
+                    {view === 'mediaops' && <MediaOperations />}
                     {view === 'newsintel' && <NewsIntelligence />}
                     {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} />}
                     {view === 'mindmap' && <MindMap d={d} now={now} open={open} />}
@@ -94,6 +96,63 @@ export function App() {
         </div>
         {sel && <Drawer d={d} sel={sel} close={() => setSel(null)} open={open} push={push} />}
         <nav className="cc-bottom">{NAV.slice(0, 5).map(([id, label, ic2]) => <button key={id} type="button" className={view === id ? 'is-on' : ''} onClick={() => go(id)}><span>{ic2}</span>{label}</button>)}<button type="button" onClick={() => setMenu(!menu)}><span>☰</span>المزيد</button></nav>
+    </div>;
+}
+
+
+// ---------- Media projects command panel ----------
+const MEDIA_DESTINATIONS: { id: PublishingDestination; project: string; channel: string; category: string; summary: string; access: string }[] = [
+    { id: 'mersad_facebook', project: 'مرصد الاقتصادية', channel: 'Facebook', category: 'اقتصاد وأسواق', summary: 'الأخبار الاقتصادية والذهب والطاقة والبترول والتعدين والغلال والمحاصيل.', access: 'مستقل عن قناة YouTube' },
+    { id: 'mersad_youtube', project: 'مرصد الاقتصادية', channel: 'YouTube', category: 'فيديو اقتصادي', summary: 'الفيديوهات والتقارير والشورتس الاقتصادية المخصصة للقناة.', access: 'وجهة نشر مستقلة' },
+    { id: 'by_the_way', project: 'By the way', channel: 'Facebook', category: 'محتوى عام', summary: 'الرياضة والفن والفعاليات والاقتصاد والموضوعات العامة.', access: 'نشر مباشر ضمن الاختصاص' },
+    { id: 'betwqit_elmahalla', project: 'بتوقيت المحلة', channel: 'Facebook', category: 'محلي وشأن عام', summary: 'المحلة الكبرى والغربية والسياسة والرياضة والاقتصاد والخدمات.', access: 'اعتماد مسبق لكل منشور' },
+    { id: 'tagammoa', project: 'حزب التجمع', channel: 'Facebook', category: 'نشاط حزبي', summary: 'نشاط الحزب وأعضائه وفق المحتوى الذي يحدده المستخدم فقط.', access: 'محتوى محدد ومعتمد فقط' },
+    { id: 'ahmed_belal', project: 'النائب أحمد بلال البرلسي', channel: 'Facebook', category: 'نشاط نيابي', summary: 'النشاط النيابي والبيانات واللقاءات التي يحددها المستخدم فقط.', access: 'محتوى محدد ومعتمد فقط' },
+];
+function MediaOperations() {
+    const [filter, setFilter] = useState('الكل');
+    const [selected, setSelected] = useState<PublishingDestination | null>(null);
+    const [searchText, setSearchText] = useState('');
+    const policies = PUBLISHING_POLICIES;
+    const rows = MEDIA_DESTINATIONS.filter((item) => {
+        const policy = policies.find((p) => p.destination === item.id)!;
+        const mode = policy.mode === 'direct' ? 'نشر مباشر' : policy.mode === 'approval_required' ? 'موافقة مسبقة' : 'محتوى معتمد';
+        return (filter === 'الكل' || mode === filter) && (item.project + item.channel + item.category + item.summary).toLowerCase().includes(searchText.trim().toLowerCase());
+    });
+    const active = MEDIA_DESTINATIONS.find((item) => item.id === selected);
+    const activePolicy = policies.find((p) => p.destination === selected);
+    return <div className="cc-grid cc-mediaops">
+        <section className="cc-mediaops-hero">
+            <div><span className="cc-section-kicker">MEDIA PORTFOLIO CONTROL</span><h1>إدارة المشروعات الإعلامية</h1><p>لوحة تحكم مركزية لمتابعة الوجهات الست، مع استقلال كل صفحة وقناة في الاختصاص والصلاحيات.</p></div>
+            <div className="cc-mediaops-total"><b>06</b><span>وجهات تشغيلية</span><small>5 صفحات + قناة YouTube</small></div>
+        </section>
+        <div className="cc-mediaops-summary">
+            <article><small>نشر مباشر</small><b>03</b><span>مرصد Facebook وYouTube وBy the way</span></article>
+            <article><small>موافقة إلزامية</small><b>01</b><span>بتوقيت المحلة</span></article>
+            <article><small>محتوى يحدده المستخدم</small><b>02</b><span>حزب التجمع والنائب</span></article>
+            <article><small>حالة الربط</small><b>غير متحقق</b><span>لا يوجد فحص حي للحسابات في هذه النسخة</span></article>
+        </div>
+        <section className="cc-news-section">
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">DESTINATION DIRECTORY</span><h2>دليل الصفحات والقنوات</h2><p>كل وجهة لها بطاقة مستقلة؛ لا توريث للصلاحيات ولا دمج بين حسابات النشر.</p></div><div className="cc-news-count">{rows.length} <small>وجهات</small></div></div>
+            <div className="cc-news-tools"><div className="cc-news-filters">{['الكل','نشر مباشر','موافقة مسبقة','محتوى معتمد'].map((x)=><button key={x} type="button" className={filter===x?'active':''} onClick={()=>setFilter(x)}>{x}</button>)}</div><input value={searchText} onChange={(e)=>setSearchText(e.target.value)} placeholder="ابحث عن صفحة أو قناة..." aria-label="بحث المشروعات الإعلامية"/></div>
+            <div className="cc-mediaops-cards">{rows.map((item)=>{
+                const policy=policies.find((p)=>p.destination===item.id)!;
+                const mode=policy.mode==='direct'?'نشر مباشر':policy.mode==='approval_required'?'موافقة مسبقة':'محتوى معتمد';
+                const tone=policy.mode==='direct'?'green':policy.mode==='approval_required'?'gold':'violet';
+                return <button type="button" key={item.id} className={'cc-media-card '+(selected===item.id?'selected':'')} onClick={()=>setSelected(selected===item.id?null:item.id)}>
+                    <div className="cc-media-card-top"><span className="cc-media-platform">{item.channel}</span><span className={'cc-media-mode '+tone}>{mode}</span></div>
+                    <h3>{item.project}</h3><small>{item.category}</small><p>{item.summary}</p>
+                    <div className="cc-media-card-foot"><span>حالة الاتصال</span><b>غير متحقق</b></div>
+                    <div className="cc-media-card-foot"><span>سياسة الوجهة</span><b>{item.access}</b></div>
+                </button>;
+            })}</div>
+            {rows.length===0 && <div className="cc-empty">لا توجد وجهات مطابقة.</div>}
+            {active && activePolicy && <div className="cc-media-detail">
+                <div><span className="cc-section-kicker">DESTINATION POLICY</span><h3>{active.project} · {active.channel}</h3><p>{activePolicy.scope}</p></div>
+                <div className="cc-media-detail-grid"><div><small>نمط التفويض</small><b>{activePolicy.mode==='direct'?'نشر مباشر ضمن الاختصاص':activePolicy.mode==='approval_required'?'موافقة المستخدم قبل النشر':'المستخدم يحدد المحتوى ويعتمده'}</b></div><div><small>إعدادات الحساب والحذف</small><b>غير مسموح بها من صلاحية النشر</b></div><div><small>عنوان المشروع الخارجي</small><b>لم يُسجل رابط موثوق بعد</b></div><div><small>الاتصال بالمنصة</small><b>لم يتم التحقق منه</b></div></div>
+            </div>}
+        </section>
+        <section className="cc-mediaops-note"><b>قاعدة تشغيل مركزية</b><p>هذه اللوحة تعرض السياسة المعتمدة فقط. لا تنفذ نشرًا ولا تفحص اتصالًا خارجيًا. لا يظهر رابط فتح المشروع إلا بعد تسجيل عنوانه والتحقق منه، ولا تتحول حالة «نشر مباشر» إلى اتصال فعلي قبل تفعيل تكامل المنصة.</p></section>
     </div>;
 }
 
