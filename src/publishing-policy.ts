@@ -1,5 +1,5 @@
 /**
- * Central publishing policy for the five managed media destinations.
+ * Central publishing policy for the six managed media destinations.
  *
  * This module describes authorization only. It does not connect to Facebook,
  * YouTube, or any publishing provider and must not be treated as proof that an
