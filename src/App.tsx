@@ -5,6 +5,7 @@ import {
     applyOps, audit, cairoDay, fmtDate, fmtDay, integrity, intelligence, isOverdue, kpis, pname, projectStats, search, toCSV, norm,
 } from './engine';
 import { MindMap } from './MindMap';
+import { exportOpsBundle, parseOpsBundle, mergeOps, describeImport } from './ops-backup';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
@@ -431,6 +432,48 @@ function Audit({ d, now, open }: any) {
         <Sec title={`سلامة البيانات (${a.integrityTotal - a.integrityFails.length} من ${a.integrityTotal} ناجح)`}>{a.integrityFails.length === 0 ? <div className="cc-okbox">كل فحوص السلامة ناجحة</div> : a.integrityFails.map((c: any) => <div key={c.name} className="cc-warn"><b>{c.name}</b><p>{c.detail}</p></div>)}</Sec></div>;
 }
 
+// ---------- تصدير واستيراد التعديلات ----------
+// التعديلات محفوظة في المتصفح بس، فالتصدير والاستيراد هما طريق نقلها بين الأجهزة
+// أو استرجاعها بعد مسح بيانات المتصفح. الاستيراد بيستورد التعديلات فقط، وبيفحص كل تعديل قبل قبوله.
+function BackupPanel({ ops, setOps }: any) {
+    const [text, setText] = useState('');
+    const [preview, setPreview] = useState<any>(null);
+    const [msg, setMsg] = useState('');
+    const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+    const bundle = useMemo(() => exportOpsBundle(ops || [], new Date().toISOString()), [ops]);
+    const check = () => {
+        const r = parseOpsBundle(text);
+        setPreview(r);
+        setMsg(r.ok ? ('النسخة سليمة: ' + r.ops.length + ' تعديل جاهز للاستيراد.') : ('النسخة مرفوضة: ' + (r.errors[0] || 'سبب غير معروف')));
+    };
+    const apply = () => {
+        const r = preview || parseOpsBundle(text);
+        if (!r.ok) { setMsg('مش هينفع أستورد نسخة مرفوضة. صلّح النص الأول.'); return; }
+        if (mode === 'replace' && !window.confirm('الاستبدال هيمسح التعديلات الحالية (' + (ops || []).length + ') ويحل محلها اللي في النسخة. نكمل؟')) return;
+        const m = mergeOps(ops || [], r.ops, mode);
+        setOps(m.ops);
+        setMsg(describeImport(r, m, mode));
+        setPreview(null);
+        setText('');
+    };
+    return <Sec title="تعديلات للاستيراد (نقل بين الأجهزة / استرجاع)">
+        <p>التعديلات هنا محفوظة في هذا المتصفح فقط. صدّرها كنسخة، ولصقها في جهاز تاني أو بعد مسح بيانات المتصفح، واستوردها. النسخة فيها بصمة بتتأكد إن النص ما اتغيرش.</p>
+        <textarea readOnly className="cc-ta" value={bundle} />
+        <div className="cc-mv"><CopyButton text={bundle} label={'نسخ نسخة التعديلات (' + (ops || []).length + ')'} compact /></div>
+        <h4>استيراد</h4>
+        <textarea className="cc-ta" value={text} onChange={(e: any) => { setText(e.target.value); setPreview(null); }} placeholder="الصق هنا نسخة التعديلات اللي صدّرتها" />
+        <div className="cc-mv">
+            <button type="button" className="cc-btn ghost" onClick={check} disabled={!text.trim()}>فحص النسخة</button>
+            <label><input type="radio" checked={mode === 'merge'} onChange={() => setMode('merge')} /> دمج مع الموجود</label>
+            <label><input type="radio" checked={mode === 'replace'} onChange={() => setMode('replace')} /> استبدال</label>
+            <button type="button" className="cc-btn" onClick={apply} disabled={!text.trim()}>تطبيق</button>
+        </div>
+        {msg && <small className="cc-note">{msg}</small>}
+        {preview && preview.errors && preview.errors.length > 0 && <ul className="cc-list">{preview.errors.map((e: string, i: number) => <li key={i}>{e}</li>)}</ul>}
+        <small className="cc-note">لو البصمة مش مطابقة، الاستيراد بيترفض: معناها النص اتقطع أو اتعدّل بعد التصدير.</small>
+    </Sec>;
+}
+
 // ---------- Settings ----------
 function Settings({ d, ops, setOps, saved, ic, syncedAt }: any) {
     const json = useMemo(() => JSON.stringify({ exportedAt: new Date().toISOString(), localEdits: ops, data: BASE }, null, 1), [ops]);
@@ -442,7 +485,8 @@ function Settings({ d, ops, setOps, saved, ic, syncedAt }: any) {
             {ic.map((c: any) => <div key={c.name} className="cc-audit-r"><b>{c.name}</b><span className={c.ok ? 'ok' : 'er'}>{c.ok ? '✓' : '✗'}</span><small>{c.detail}</small></div>)}</Sec>
         <Sec title="تعديلات الجلسة دي">{ops.length === 0 ? <Empty t="لا تعديلات في الجلسة دي" /> : <><p>{ops.length} تعديل محلي محفوظ في هذا المتصفح، ولم يُدمج بعد في البيانات الأساسية المضمنة في النسخة. يمكنك نسخها للاحتفاظ بها أو مراجعتها قبل تحديث البيانات الأساسية.</p><textarea readOnly className="cc-ta" value={small} /><CopyButton text={small} label="نسخ التعديلات" compact />
             {!sure ? <button type="button" className="cc-btn ghost" onClick={() => setSure(true)}>مسح تعديلات الجلسة</button> : <button type="button" className="cc-btn er" onClick={() => { setOps([]); setSure(false); }}>تأكيد المسح</button>}</>}</Sec>
-        <Sec title="نسخة احتياطية كاملة (JSON)"><p>النسخة الاحتياطية تظهر كنص JSON قابل للنسخ، وتشمل البيانات الأساسية والتعديلات المحلية الحالية. احتفظ بها خارج المتصفح؛ واستعادة التعديلات تتطلب دمجها في مصدر البيانات أو استيرادها عبر آلية مخصصة.</p><textarea readOnly className="cc-ta tall" value={json} /><CopyButton text={json} label="نسخ النسخة الاحتياطية" compact /></Sec>
+        <BackupPanel ops={ops} setOps={setOps} />
+        <Sec title="نسخة كاملة من البيانات (JSON)"><p>دي لقطة كاملة للقراءة: البيانات الأساسية المضمنة + تعديلاتك الحالية. للاستعادة استخدم «تعديلات للاستيراد» فوق؛ اللقطة الكاملة مرجع للمراجعة وليست ملف استيراد.</p><textarea readOnly className="cc-ta tall" value={json} /><CopyButton text={json} label="نسخ اللقطة الكاملة" compact /></Sec>
         <Sec title="الخصوصية"><ul className="cc-list"><li>حماية الوصول ومشاركة الرابط تتحكم فيهما إعدادات مستضيف File؛ لا يمكن إثبات مستوى الحماية من شيفرة الواجهة وحدها.</li><li>قد تتضمن البيانات سجلات ومعلومات تشغيلية؛ تعامل مع المستودع والنسخ الاحتياطية باعتبارها بيانات خاصة.</li><li>لا تغيّر إعدادات المشاركة أو الحماية قبل التأكد من أثرها على سرية بيانات المركز.</li></ul></Sec>
         <Sec title="ما لا يعمل (حدود الاستضافة الخاصة)"><ul className="cc-list"><li>لا خادم محلي ولا ملف data/command-center.json يعيش على جهازك: لا يوجد بيئة تستقبل اتصالا. البيانات ملف مضمن أحدّثه أنا وأعيد بناء الصفحة.</li><li>لا يوجد تحديث دوري تلقائي للمؤشرات؛ إعادة الاحتساب تتم فقط عند الضغط على زر «إعادة احتساب»، ولا تتصل بقاعدة بيانات حية أو خدمة مزامنة خارجية.</li><li>التعديلات تحفظ محليًا في المتصفح الحالي فقط؛ لا تتزامن بين الأجهزة ولا تُدمج تلقائيًا في البيانات الأساسية.</li><li>تنزيل CSV وJSON كملفات محظور في العارض: يظهران كنص للنسخ.</li><li>لا تسجيل تلقائي لأفعالي لحظة حدوثها: أضيف الأحداث عند تحديث البيانات. لا تدقيق ليلي تلقائي.</li></ul></Sec></div>;
 }
