@@ -99,41 +99,53 @@ export function App() {
 
 // ---------- Media news intelligence ----------
 function NewsIntelligence() {
+    const [filter, setFilter] = useState('الكل');
+    const [query, setQuery] = useState('');
     const streams = [
-        { name: 'الأخبار المحلية – المحلة الكبرى والغربية', scope: 'مصادر محلية ورسمية وصحفية', state: 'بانتظار ربط المصادر' },
-        { name: 'الشأن المصري والسياسات العامة', scope: 'الجهات الرسمية والبرلمان والوزارات', state: 'بانتظار ربط المصادر' },
-        { name: 'الاقتصاد والأسواق', scope: 'الذهب والطاقة والبترول والتعدين والغلال والمحاصيل', state: 'بانتظار ربط المصادر' },
-        { name: 'الرياضة والثقافة والموضوعات العامة', scope: 'مصادر الأخبار والمنصات العامة', state: 'بانتظار ربط المصادر' },
-        { name: 'النشاط النيابي والحزبي', scope: 'البيانات الرسمية والأنشطة التي يحددها المستخدم', state: 'مراقبة مقيدة' },
+        { icon: '📍', name: 'المحلة الكبرى والغربية', category: 'محلي', scope: 'الأخبار المحلية، الخدمات، المحافظة، المجالس المحلية', status: 'غير مربوط', tone: 'amber', target: 'بتوقيت المحلة' },
+        { icon: '🏛️', name: 'السياسة والشأن العام', category: 'سياسي', scope: 'البرلمان، الحكومة، القرارات والسياسات العامة', status: 'غير مربوط', tone: 'amber', target: 'By the way' },
+        { icon: '📈', name: 'الاقتصاد والأسواق', category: 'اقتصادي', scope: 'الذهب، الطاقة، البترول، التعدين، الغلال والمحاصيل', status: 'غير مربوط', tone: 'amber', target: 'مرصد الاقتصادية' },
+        { icon: '⚽', name: 'الرياضة والثقافة والمجتمع', category: 'عام', scope: 'الرياضة، الفن، الفعاليات والموضوعات الرائجة', status: 'غير مربوط', tone: 'amber', target: 'By the way' },
+        { icon: '📣', name: 'النشاط النيابي والحزبي', category: 'مقيد', scope: 'البيانات والأنشطة التي يحددها المستخدم فقط', status: 'مراقبة مقيدة', tone: 'violet', target: 'النائب والحزب' },
     ];
     const stages = [
-        ['الرصد', 'جمع الإشارات من المصادر المحددة مع حفظ الرابط ووقت النشر.'],
-        ['التحقق', 'مطابقة الخبر مع مصدر أصلي أو مصدر مستقل، وكشف التكرار والتضارب.'],
-        ['التتبع', 'ربط التحديثات بالخبر الأصلي وبناء خط زمني لتطور القضية.'],
-        ['التحليل', 'قياس سرعة الانتشار والاهتمام والتحولات في الموضوعات.'],
-        ['التنبؤ', 'تقدير احتمالات التصاعد أو الخفوت بناءً على بيانات مرصودة واتجاهات سابقة، مع درجة ثقة وأسباب واضحة.'],
-        ['التوزيع التحريري', 'اقتراح الصفحات المناسبة دون تجاوز سياسة النشر الخاصة بكل صفحة.'],
+        ['01', 'التقاط الإشارة', 'رصد المصادر والكلمات المفتاحية'],
+        ['02', 'التحقق', 'تأكيد المصدر ومقارنة الروايات'],
+        ['03', 'التتبع', 'بناء خط زمني للتطورات'],
+        ['04', 'التحليل', 'قياس الانتشار والاتجاهات'],
+        ['05', 'استشراف', 'سيناريوهات واحتمالات مدعومة'],
+        ['06', 'التوجيه', 'توصية تحريرية حسب الصفحة'],
     ];
-    return <div className="cc-grid">
-        <Sec title="مركز الرصد والتحليل والتنبؤ">
-            <p>وحدة استخبارات إعلامية مركزية تلتقط الإشارات المبكرة، وتتابع تطور القضايا، ثم تحوّل النتائج إلى فرص وتوصيات تحريرية للمشروعات التابعة.</p>
-            <div className="cc-facts"><span>حالة الربط: غير مكتمل</span><span>مصادر حية: لم يتم توصيلها بعد</span><span>تنبؤات مؤكدة: لا توجد</span></div>
-            <small className="cc-note">لا تعرض هذه النسخة بيانات رصد حية أو توقعات فعلية. لن تظهر نتائج أو درجات ثقة قبل توصيل المصادر وتسجيل بيانات قابلة للتحقق.</small>
-        </Sec>
-        <Sec title="مسارات الرصد">
-            <div className="cc-cards">{streams.map((x) => <article className="cc-card cc-proj" key={x.name}><div className="cc-row"><b>{x.name}</b><Badge s={x.state} /></div><small>{x.scope}</small></article>)}</div>
-        </Sec>
-        <Sec title="دورة الاستخبارات الإعلامية">
-            <div className="cc-cards">{stages.map(([name, desc], i) => <article className="cc-card cc-proj" key={name}><div className="cc-row"><b>{i + 1}. {name}</b></div><small>{desc}</small></article>)}</div>
-        </Sec>
-        <Sec title="قواعد الثقة والانضباط">
-            <ul className="cc-list">
-                <li><b>الخبر ليس توقعًا:</b><p>يُفصل بوضوح بين المعلومة المؤكدة، والإشارة الأولية، والتحليل، والسيناريو المتوقع.</p></li>
-                <li><b>كل نتيجة لها مصدر:</b><p>يُحفظ الرابط والتوقيت واسم المصدر، مع إظهار التعارضات وعدم اليقين.</p></li>
-                <li><b>التنبؤ احتمالي:</b><p>لا يُعرض كتأكيد أو حقيقة، ويُراجع لاحقًا بمقارنة التوقع بما حدث فعليًا.</p></li>
-                <li><b>التوزيع لا يمنح صلاحية نشر:</b><p>تُطبق سياسة كل صفحة على حدة، ولا ينتج عن الرصد نشر تلقائي أو تجاوز للموافقة المطلوبة.</p></li>
-            </ul>
-        </Sec>
+    const visible = streams.filter(x => (filter === 'الكل' || x.category === filter) && (x.name + ' ' + x.scope + ' ' + x.target).includes(query.trim()));
+    return <div className="cc-grid cc-newsintel">
+        <section className="cc-news-hero">
+            <div className="cc-news-hero-copy">
+                <div className="cc-eyebrow"><i /> INTELLIGENCE & EARLY WARNING <span>وحدة مركزية</span></div>
+                <h1>مركز الرصد<br/><em>والتحليل والتنبؤ</em></h1>
+                <p>عين المركز على ما يحدث الآن… وما قد يحدث بعد ذلك.</p>
+                <div className="cc-news-hero-meta"><span><b>05</b> مسارات رصد</span><span><b>06</b> مراحل تحليل</span><span><b>00</b> مصادر حية متصلة</span></div>
+            </div>
+            <div className="cc-radar" aria-hidden="true"><div className="cc-radar-ring r1"/><div className="cc-radar-ring r2"/><div className="cc-radar-ring r3"/><div className="cc-radar-sweep"/><i className="p1"/><i className="p2"/><i className="p3"/><b>رصد<br/>مبكر</b></div>
+            <div className="cc-news-status"><span className="cc-status-dot"/> وضع تجهيزي <small>لم يتم ربط مصادر خارجية بعد</small></div>
+        </section>
+        <div className="cc-news-metrics">
+            <article><span className="cc-metric-icon cyan">⌕</span><small>مصادر متصلة</small><b>0</b><em>بانتظار إعداد الربط</em></article>
+            <article><span className="cc-metric-icon violet">◉</span><small>إشارات مرصودة</small><b>—</b><em>لا توجد بيانات حية بعد</em></article>
+            <article><span className="cc-metric-icon gold">↗</span><small>موضوعات صاعدة</small><b>—</b><em>تظهر بعد تجميع البيانات</em></article>
+            <article><span className="cc-metric-icon green">◎</span><small>توقعات قابلة للقياس</small><b>—</b><em>لا تنبؤ دون بيانات موثوقة</em></article>
+        </div>
+        <section className="cc-news-section">
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">MONITORING NETWORK</span><h2>شبكة الرصد الإعلامي</h2><p>مسارات منفصلة، ومخرجات موجهة لكل مشروع حسب اختصاصه.</p></div><div className="cc-news-count">{visible.length} <small>مسارات</small></div></div>
+            <div className="cc-news-tools"><div className="cc-news-filters">{['الكل','محلي','سياسي','اقتصادي','عام','مقيد'].map(x => <button type="button" key={x} className={filter===x?'active':''} onClick={()=>setFilter(x)}>{x}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث داخل مسارات الرصد..." aria-label="بحث مسارات الرصد"/></div>
+            <div className="cc-news-streams">{visible.map(x=><article className="cc-news-stream" key={x.name}><div className="cc-stream-top"><span className="cc-stream-icon">{x.icon}</span><span className={'cc-stream-state '+x.tone}>{x.status}</span></div><h3>{x.name}</h3><p>{x.scope}</p><div className="cc-stream-foot"><span>وجهة تحريرية</span><b>{x.target}</b></div></article>)}</div>
+            {visible.length===0 && <div className="cc-empty">لا توجد مسارات تطابق البحث.</div>}
+        </section>
+        <section className="cc-news-section">
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">INTELLIGENCE CYCLE</span><h2>من الإشارة إلى القرار</h2><p>مسار عمل موحد يحول تدفق الأخبار إلى معرفة قابلة للاستخدام.</p></div></div>
+            <div className="cc-news-flow">{stages.map((x,i)=><div className="cc-flow-step" key={x[0]}><span>{x[0]}</span><b>{x[1]}</b><small>{x[2]}</small>{i!==stages.length-1&&<i>←</i>}</div>)}</div>
+        </section>
+        <section className="cc-news-guard"><div className="cc-guard-symbol">⚑</div><div><b>ضوابط الدقة والصلاحيات</b><p>كل معلومة مرتبطة بمصدر وتوقيت. نفرّق بين الخبر المؤكد والإشارة والتحليل والتوقع. التنبؤ احتمالي وليس حقيقة. توصيات الرصد لا تنشر تلقائيًا، وتظل موافقات وصلاحيات كل صفحة مستقلة كما اعتمدها المستخدم.</p></div><span>ثقة قبل السرعة</span></section>
+        <p className="cc-news-disclaimer">تنبيه تشغيلي: هذه واجهة وتجهيزات الوحدة فقط. لا توجد حاليًا مصادر أخبار حية متصلة، لذلك لا تعرض أرقامًا أو تنبؤات مصطنعة.</p>
     </div>;
 }
 
