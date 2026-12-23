@@ -127,7 +127,12 @@ async function saveNativeValue(db: SQLiteDBConnection, key: string, value: unkno
     await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [key, encoded, now], false);
     if (enqueue && key === OPS_KEY) {
       const current = await query(db, 'SELECT revision FROM sync_documents WHERE id = ?', [key]);
-      const baseRevision = Number(current.values?.[0]?.revision ?? 0);
+      const pending = await query(db, 'SELECT COUNT(*) AS count FROM sync_outbox WHERE document_id = ?', [key]);
+      // Each queued mutation is applied sequentially by the server. Reserve a
+      // distinct base revision for every local edit, even while offline.
+      const confirmedRevision = Number(current.values?.[0]?.revision ?? 0);
+      const pendingCount = Number(pending.values?.[0]?.count ?? 0);
+      const baseRevision = confirmedRevision + pendingCount;
       const nextRevision = baseRevision + 1;
       await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at', [key, encoded, nextRevision, now], false);
       await run(db, 'INSERT INTO sync_outbox(mutation_id,document_id,base_revision,payload,created_at) VALUES(?,?,?,?,?)', [newId(), key, baseRevision, encoded, now], false);
