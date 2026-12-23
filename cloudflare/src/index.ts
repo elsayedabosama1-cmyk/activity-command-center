@@ -100,14 +100,19 @@ export default {
     if (!authorized(request, env)) return json({ error: "unauthorized" }, 401, headers);
 
     if (request.method === "GET") {
-      const since = url.searchParams.get("since") ?? "";
-      const afterId = url.searchParams.get("afterId") ?? "";
+      const rawCursor = url.searchParams.get("afterSeq") ?? "0";
+      const afterSeq = Number(rawCursor);
+      if (!Number.isSafeInteger(afterSeq) || afterSeq < 0) return json({ error: "invalid_cursor" }, 400, headers);
       const rows = await env.DB.prepare(
-        "SELECT id, payload, revision, updated_at, deleted_at FROM documents WHERE updated_at > ? OR (updated_at = ? AND id > ?) ORDER BY updated_at, id LIMIT 500"
-      ).bind(since, since, afterId).all<{ id: string; updated_at: string }>();
+        "SELECT document_id AS id, payload, revision, updated_at, deleted_at, seq FROM sync_changes WHERE seq > ? ORDER BY seq LIMIT 500"
+      ).bind(afterSeq).all<{ id: string; payload: string; revision: number; updated_at: string; deleted_at: string | null; seq: number }>();
       const last = rows.results[rows.results.length - 1];
-      const cursor = last ? { since: last.updated_at, afterId: last.id } : { since, afterId };
-      return json({ documents: rows.results, cursor, hasMore: rows.results.length === 500 }, 200, headers);
+      const cursor = { afterSeq: last?.seq ?? afterSeq };
+      return json({
+        documents: rows.results.map(({ seq: _seq, ...document }) => document),
+        cursor,
+        hasMore: rows.results.length === 500,
+      }, 200, headers);
     }
 
     if (request.method === "POST") {
