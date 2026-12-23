@@ -26,7 +26,7 @@ Base URL: the deployed Worker URL.
 
 A null payload is a tombstone (logical deletion). Each document uses compare-and-swap revisions. A stale base revision returns `conflict` with the current server version; clients must preserve both versions and resolve explicitly rather than overwrite silently. Repeated successful mutation IDs return `duplicate`.
 
-The pull cursor is a monotonically increasing sequence from `sync_changes`, not a timestamp. Database triggers append a snapshot for each document insert/update, and the client persists `afterSeq`. This avoids skipping changes when multiple updates share the same timestamp or when a document changes while the client is paging. Apply migration `0002_sync_change_log.sql` before using the revised GET endpoint.
+The pull cursor is a monotonically increasing sequence from `sync_changes`, not a timestamp. Database triggers append a snapshot for each document insert/update, and the client persists `afterSeq`. This avoids skipping changes when multiple updates share the same timestamp or when a document changes while the client is paging. Apply migration `0002_sync_change_log.sql` before using the revised GET endpoint. Each accepted document write, its idempotency record, and the trigger-generated change-log entry are committed in one D1 batch transaction; a failed conditional write does not create a mutation record.
 
 ## Security requirements before production
 
