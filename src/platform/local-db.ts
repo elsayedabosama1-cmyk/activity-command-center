@@ -38,7 +38,7 @@ async function openNativeDb(): Promise<SQLiteDBConnection> {
         ? await sqlite.retrieveConnection(DB_NAME, false)
         : await sqlite.createConnection(DB_NAME, false, 'no-encryption', 1, false);
       await db.open();
-      await db.execute('PRAGMA journal_mode = WAL;');
+      await db.query('PRAGMA journal_mode = WAL;');
       await db.execute('PRAGMA foreign_keys = ON;');
       await db.execute(`CREATE TABLE IF NOT EXISTS app_kv (
         key TEXT PRIMARY KEY NOT NULL,
