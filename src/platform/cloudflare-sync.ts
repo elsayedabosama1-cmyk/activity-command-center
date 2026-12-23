@@ -11,7 +11,7 @@ export type RemoteDocument = {
   updated_at: string;
   deleted_at: string | null;
 };
-export type SyncCursor = { since: string; afterId: string };
+export type SyncCursor = { afterSeq: number };
 export type SyncPull = { documents: RemoteDocument[]; cursor: SyncCursor; hasMore: boolean };
 export type SyncMutationResult =
   | { mutationId: string; status: 'applied' | 'duplicate'; revision: number }
@@ -41,11 +41,11 @@ export class CloudflareSyncClient {
     return response.json() as Promise<T>;
   }
 
-  async pullAll(start: SyncCursor = { since: '', afterId: '' }): Promise<{ documents: RemoteDocument[]; cursor: SyncCursor }> {
+  async pullAll(start: SyncCursor = { afterSeq: 0 }): Promise<{ documents: RemoteDocument[]; cursor: SyncCursor }> {
     const documents: RemoteDocument[] = [];
     let cursor = start;
     for (let page = 0; page < 1000; page++) {
-      const params = new URLSearchParams({ since: cursor.since, afterId: cursor.afterId });
+      const params = new URLSearchParams({ afterSeq: String(cursor.afterSeq) });
       const result = await this.request<SyncPull>(`/v1/sync?${params.toString()}`);
       documents.push(...result.documents);
       cursor = result.cursor;
