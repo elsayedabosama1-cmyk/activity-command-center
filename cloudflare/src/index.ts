@@ -100,12 +100,13 @@ export default {
     if (!authorized(request, env)) return json({ error: "unauthorized" }, 401, headers);
 
     if (request.method === "GET") {
-      const raw = Number(url.searchParams.get("since") ?? "0");
-      const since = Number.isSafeInteger(raw) && raw >= 0 ? raw : 0;
+      const since = url.searchParams.get("since") ?? "";
+      const afterId = url.searchParams.get("afterId") ?? "";
       const rows = await env.DB.prepare(
-        "SELECT rowid AS cursor, id, payload, revision, updated_at, deleted_at FROM documents WHERE rowid > ? ORDER BY rowid LIMIT 500"
-      ).bind(since).all();
-      const cursor = rows.results.length ? rows.results[rows.results.length - 1].cursor : since;
+        "SELECT id, payload, revision, updated_at, deleted_at FROM documents WHERE updated_at > ? OR (updated_at = ? AND id > ?) ORDER BY updated_at, id LIMIT 500"
+      ).bind(since, since, afterId).all<{ id: string; updated_at: string }>();
+      const last = rows.results[rows.results.length - 1];
+      const cursor = last ? { since: last.updated_at, afterId: last.id } : { since, afterId };
       return json({ documents: rows.results, cursor, hasMore: rows.results.length === 500 }, 200, headers);
     }
 
