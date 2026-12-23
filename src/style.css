@@ -149,3 +149,16 @@ body { background: #070B14; }
 .cc-sec label{display:block;color:var(--mu);font-size:12px;margin-top:8px}
 .cc-sec .cc-row{flex-wrap:wrap;justify-content:flex-start;margin-top:8px}
 .cc-sec .cc-row .cc-btn{min-height:42px}
+
+
+/* Command overview enhancements */
+.cc-overview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border:1px solid var(--bd);border-radius:18px;background:linear-gradient(110deg,rgba(28,57,78,.72),rgba(19,27,44,.8))}
+.cc-overview-head h1{font-size:25px;margin:5px 0;color:var(--tx)}.cc-overview-head p{font-size:12px;color:var(--mu)}
+.cc-overview-actions{display:flex;gap:7px;flex-wrap:wrap}
+.cc-exec-summary{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 20px;border-right:3px solid var(--mg);border-radius:13px;background:rgba(215,168,92,.07)}
+.cc-exec-summary small,.cc-exec-summary b,.cc-exec-summary p{display:block}.cc-exec-summary small{color:var(--mg);font-size:11px}.cc-exec-summary b{font-size:17px;margin:5px 0;color:var(--tx)}.cc-exec-summary p,.cc-exec-summary>span{font-size:11px;color:var(--mu)}
+.cc-health-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cc-health-strip>div{padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.025)}.cc-health-strip small,.cc-health-strip b{display:block}.cc-health-strip small{font-size:10px;color:var(--mu)}.cc-health-strip b{font-size:13px;margin-top:5px;color:var(--tx)}.cc-health-strip b.ok{color:#6dd5ac}.cc-health-strip b.er{color:#f18b8b}.cc-health-strip b.wa{color:#e3bd79}
+.cc-home-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cc-home-alerts,.cc-home-projects{display:grid;gap:8px}.cc-home-alerts button,.cc-home-projects button{display:grid;gap:5px;text-align:right;padding:11px 13px;border:1px solid var(--bd);border-radius:11px;background:rgba(255,255,255,.025);color:var(--tx)}.cc-home-alerts button b,.cc-home-projects button b{font-size:12px}.cc-home-alerts button small,.cc-home-projects button span,.cc-home-projects button small{font-size:10px;color:var(--mu)}
+.cc-home-projects i{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.cc-home-projects i em{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--vi));border-radius:9px}
+@media(max-width:680px){.cc-overview-head{align-items:flex-start;flex-direction:column}.cc-overview-head h1{font-size:22px}.cc-overview-actions{width:100%}.cc-overview-actions button{flex:1 1 auto}.cc-exec-summary{align-items:flex-start;flex-direction:column}.cc-exec-summary b{font-size:15px}.cc-health-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-home-two{grid-template-columns:1fr}}
