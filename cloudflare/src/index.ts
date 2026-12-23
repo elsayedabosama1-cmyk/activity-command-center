@@ -63,25 +63,32 @@ async function applyMutation(db: D1Database, m: Mutation) {
   const now = new Date().toISOString();
   const payload = JSON.stringify(m.payload);
   const deletedAt = m.payload === null ? now : null;
-  const write = await db.prepare(`
-    INSERT INTO documents (id, payload, revision, updated_at, deleted_at)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      payload = excluded.payload,
-      revision = excluded.revision,
-      updated_at = excluded.updated_at,
-      deleted_at = excluded.deleted_at
-    WHERE documents.revision = ?
-  `).bind(m.id, payload, nextRevision, now, deletedAt, m.baseRevision).run();
 
-  if ((write.meta.changes ?? 0) !== 1) {
+  // D1 batch is transactional. Record the idempotency key only when the
+  // conditional document write succeeds; the change-log trigger runs in
+  // the same transaction as that write.
+  const batch = await db.batch([
+    db.prepare(`
+      INSERT INTO documents (id, payload, revision, updated_at, deleted_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        payload = excluded.payload,
+        revision = excluded.revision,
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at
+      WHERE documents.revision = ?
+    `).bind(m.id, payload, nextRevision, now, deletedAt, m.baseRevision),
+    db.prepare(`
+      INSERT INTO mutations (mutation_id, document_id, resulting_revision, created_at)
+      SELECT ?, ?, ?, ? WHERE changes() = 1
+    `).bind(m.mutationId, m.id, nextRevision, now),
+  ]);
+
+  if ((batch[0]?.meta.changes ?? 0) !== 1 || (batch[1]?.meta.changes ?? 0) !== 1) {
     const latest = await db.prepare("SELECT revision, payload, updated_at, deleted_at FROM documents WHERE id = ?")
       .bind(m.id).first();
     return { mutationId: m.mutationId, status: "conflict", server: latest ?? null };
   }
-
-  await db.prepare("INSERT INTO mutations (mutation_id, document_id, resulting_revision, created_at) VALUES (?, ?, ?, ?)")
-    .bind(m.mutationId, m.id, nextRevision, now).run();
   return { mutationId: m.mutationId, status: "applied", revision: nextRevision };
 }
 
