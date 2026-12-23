@@ -16,7 +16,7 @@ The branch now contains a Capacitor 7 Android shell, a native SQLite persistence
 
 ## Outbox and sync behavior
 
-- On app startup, after local data loads, the app attempts sync. It also retries when connectivity returns and after local edits.
+- On app startup, after local data loads, the app attempts sync. It also retries when connectivity returns and after local edits. Transient network failures use bounded exponential retry (up to six attempts, capped at 60 seconds); offline state waits for the connectivity event.
 - Pull uses the persisted monotonically increasing `afterSeq` cursor.
 - Remote snapshots are applied only when no local pending mutation or unresolved conflict exists and the incoming revision is not stale.
 - Local mutations are sent in order in batches of at most 100. Applied/duplicate acknowledgements remove their outbox row and update the confirmed revision.
