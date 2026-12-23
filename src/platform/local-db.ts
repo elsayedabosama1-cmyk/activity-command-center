@@ -135,20 +135,28 @@ async function saveNativeValue(db: SQLiteDBConnection, key: string, value: unkno
 
 export async function getLocalValue<T>(key: string, fallback: T): Promise<T> {
   if (!isNative()) {
-    return new Promise<T>((resolve, reject) => {
-      const request = indexedDB.open(LEGACY_DB, 1);
-      request.onerror = () => {
-        try { const raw = localStorage.getItem(key); resolve(raw === null ? fallback : JSON.parse(raw) as T); }
-        catch { reject(request.error ?? new Error('Local storage unavailable')); }
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains('kv')) { db.close(); resolve(fallback); return; }
-        const get = db.transaction('kv', 'readonly').objectStore('kv').get(key);
-        get.onsuccess = () => { db.close(); resolve(get.result ? get.result.value as T : fallback); };
-        get.onerror = () => { db.close(); reject(get.error); };
-      };
-    });
+    try {
+      if (typeof indexedDB !== 'undefined') {
+        const value = await new Promise<T | null>((resolve, reject) => {
+          const request = indexedDB.open(LEGACY_DB, 1);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains('kv')) { db.close(); resolve(null); return; }
+            const get = db.transaction('kv', 'readonly').objectStore('kv').get(key);
+            get.onsuccess = () => { db.close(); resolve(get.result ? get.result.value as T : null); };
+            get.onerror = () => { db.close(); reject(get.error); };
+          };
+        });
+        if (value !== null) return value;
+      }
+    } catch { /* Try localStorage below. */ }
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw) as T;
+    } catch {
+      throw new Error('Local storage unavailable');
+    }
   }
 
   const db = await openNativeDb();
