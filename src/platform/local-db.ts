@@ -232,19 +232,29 @@ export async function markMutationApplied(item: QueuedMutation, revision: number
 
 export async function preserveConflict(item: QueuedMutation, serverPayload: string | null): Promise<void> {
   const db = await openNativeDb();
-  await run(db, 'INSERT INTO sync_conflicts(mutation_id,document_id,local_payload,server_payload,created_at) VALUES(?,?,?,?,?)',
-    [item.mutation_id, item.document_id, item.payload, serverPayload, new Date().toISOString()]);
+  await db.execute('BEGIN IMMEDIATE;');
+  try {
+    await run(db, 'INSERT INTO sync_conflicts(mutation_id,document_id,local_payload,server_payload,created_at) VALUES(?,?,?,?,?)',
+      [item.mutation_id, item.document_id, item.payload, serverPayload, new Date().toISOString()]);
+    await run(db, 'DELETE FROM sync_outbox WHERE id = ?', [item.id]);
+    await db.execute('COMMIT;');
+  } catch (error) {
+    await db.execute('ROLLBACK;').catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function applyRemoteDocument(id: string, payload: string, revision: number): Promise<boolean> {
   const db = await openNativeDb();
   const pending = await query(db, 'SELECT id FROM sync_outbox WHERE document_id = ? LIMIT 1', [id]);
-  if (pending.values?.length) return false;
+  const conflicts = await query(db, 'SELECT id FROM sync_conflicts WHERE document_id = ? AND resolved_at IS NULL LIMIT 1', [id]);
+  if (pending.values?.length || conflicts.values?.length) return false;
   await db.execute('BEGIN IMMEDIATE;');
   try {
     await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [id, payload, new Date().toISOString()]);
     await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at WHERE excluded.revision >= sync_documents.revision', [id, payload, revision, new Date().toISOString()]);
     await db.execute('COMMIT;');
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('acc-local-state-updated', { detail: { key: id, payload } }));
     return true;
   } catch (error) {
     await db.execute('ROLLBACK;').catch(() => undefined);
