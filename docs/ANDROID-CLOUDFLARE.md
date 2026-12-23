@@ -1,72 +1,62 @@
 # Android + Cloudflare implementation notes
 
-## Scope of this change
+## Current scope
 
-This branch adds the first backend slice and an Android web-shell scaffold. It does **not** yet produce an APK or deploy Cloudflare resources. No live endpoint or successful build is claimed.
+The branch now contains a Capacitor 7 Android shell, a native SQLite persistence adapter, a legacy-data migration path, a durable local outbox, a Cloudflare sync client, and secure credential storage. This is implementation code, not a claim that a signed/release APK or live Cloudflare service has been deployed. CI builds a debug APK artifact; live device testing and backend provisioning remain required.
 
-## Sync contract
+## Local database and migration
 
-Base URL: the deployed Worker URL.
+- Android uses `@capacitor-community/sqlite@7.0.3` and a database named `activity_command_center` in the app-private database directory.
+- Tables: `app_kv` (application state), `sync_documents` (local document revision), `sync_outbox` (durable pending mutations), `sync_state` (endpoint/cursor), and `sync_conflicts` (preserved local/server versions).
+- The current editable state key is `acc-ops.v1`. On first native startup, if it is absent from SQLite, the app reads the old `activity-command-center` IndexedDB store and then the old localStorage fallback. It writes the value to SQLite, reads it back to verify, and leaves the old copy untouched. The migrated state is placed in the outbox so it can be uploaded after credentials and the server are configured.
+- Each edit writes the local value, increments the local document revision, and appends an outbox mutation in one explicit SQLite transaction. The outbox survives app close/restart and offline periods.
+- Browser preview continues to use IndexedDB with localStorage fallback; it does not pretend to be native SQLite.
+- SQLite currently uses the plugin's non-encrypted database mode. Do not store highly sensitive material in the data document until an encryption/key lifecycle decision is implemented. The sync bearer token is separate and uses the Android Keystore-backed secure-storage plugin.
 
-- `GET /health`: non-sensitive service health response.
-- `GET /v1/sync?afterSeq=<integer>`: returns up to 500 change records, a monotonically increasing cursor, and `hasMore`.
-- `POST /v1/sync`: accepts 1–100 mutations:
-  ```json
-  {
-    "mutations": [
-      {
-        "mutationId": "client-generated-unique-id",
-        "id": "stable-document-id",
-        "baseRevision": 0,
-        "payload": {"example": true}
-      }
-    ]
-  }
-  ```
+## Outbox and sync behavior
 
-A null payload is a tombstone (logical deletion). Each document uses compare-and-swap revisions. A stale base revision returns `conflict` with the current server version; clients must preserve both versions and resolve explicitly rather than overwrite silently. Repeated successful mutation IDs return `duplicate`.
+- On app startup, after local data loads, the app attempts sync. It also retries when connectivity returns and after local edits.
+- Pull uses the persisted monotonically increasing `afterSeq` cursor.
+- Remote snapshots are applied only when no local pending mutation or unresolved conflict exists and the incoming revision is not stale.
+- Local mutations are sent in order in batches of at most 100. Applied/duplicate acknowledgements remove their outbox row and update the confirmed revision.
+- A stale revision is copied into `sync_conflicts`; its outbox row is stopped so it is not retried forever. The local current value remains intact. The Settings screen displays the conflict count. A full interactive merge/resolution screen is still required before multi-device production use.
+- The client requires HTTPS and an endpoint plus bearer token. The endpoint is stored in SQLite; the token is stored using `capacitor-secure-storage-plugin@0.12.0`, whose Capacitor 7 release uses Android Keystore-backed storage. The token is not bundled in JavaScript or Vite environment variables.
 
-The pull cursor is a monotonically increasing sequence from `sync_changes`, not a timestamp. Database triggers append a snapshot for each document insert/update, and the client persists `afterSeq`. This avoids skipping changes when multiple updates share the same timestamp or when a document changes while the client is paging. Apply migration `0002_sync_change_log.sql` before using the revised GET endpoint. Each accepted document write, its idempotency record, and the trigger-generated change-log entry are committed in one D1 batch transaction; a failed conditional write does not create a mutation record.
+## Cloudflare sync contract
 
-## Security requirements before production
+- `GET /health`: service health.
+- `GET /v1/sync?afterSeq=<integer>`: up to 500 change records and a monotonic cursor.
+- `POST /v1/sync`: 1–100 mutations containing `mutationId`, `id`, `baseRevision`, and `payload`.
+- A null payload is a tombstone. Document writes use compare-and-swap revisions. Repeated successful mutation IDs return `duplicate`.
+- Migration `0002_sync_change_log.sql` creates the append-only change sequence. D1 triggers append each inserted/updated snapshot.
+- Each accepted document write, idempotency record, and trigger-generated change-log row are committed in one D1 batch transaction.
 
-- Deploy with HTTPS only.
-- Set `SYNC_TOKEN` as a Worker secret; never commit it.
-- The app must not contain a hard-coded shared token. For personal use, provision the token out-of-band and store it using Android Keystore-backed secure storage. A production multi-device login/token rotation flow is still required if this becomes a distributed product.
-- Set `APP_ORIGIN` to the exact browser origin if browser access is needed. Native Android requests may omit Origin; CORS is not authentication.
-- Keep D1 private behind the Worker. Do not expose database credentials.
-- Review rate limits, request size, backup/restore, retention, and audit requirements before production data is stored.
-
-## Local setup and deployment
+## Cloudflare deployment
 
 1. Install Node.js LTS.
 2. From `cloudflare/`, run `npm install`.
-3. Create a D1 database named `activity-command-center` and replace `database_id` in `wrangler.toml`.
-4. Set the secret: `npx wrangler secret put SYNC_TOKEN`.
+3. Create D1 database `activity-command-center` and replace `database_id` in `wrangler.toml`.
+4. Set `SYNC_TOKEN` using `npx wrangler secret put SYNC_TOKEN`.
 5. Apply migrations: `npx wrangler d1 migrations apply activity-command-center --remote`.
 6. Run `npm run typecheck`, then `npm run deploy`.
-7. Verify `/health`, unauthorized rejection on `/v1/sync`, authorized initial pull, create/update, duplicate mutation, conflict, pagination across more than 500 changes, and tombstone behavior before connecting real data.
+7. Test health, unauthorized access, initial upload, duplicate mutation, conflict, pagination beyond 500 changes, and tombstones before entering real data.
 
-The current connector session cannot run npm/Cloudflare deployment, so those checks remain pending.
+No live Cloudflare account/database has been provisioned from this session.
 
-## Android conversion still required
+## Android build
 
-The original repository had no standalone build configuration and imported private host APIs from `@instinct/files`. This branch adds a Vite/React/Capacitor build scaffold, removes `FileRouter`, and replaces the private `CopyButton`/`useLocalState` dependency with local implementations. The existing React/TypeScript UI is preserved. The local state hook currently uses IndexedDB with a localStorage fallback; this is persistent browser/WebView storage, not yet a verified native SQLite database.
+GitHub Actions now installs dependencies, runs typecheck/Vite build, generates the Capacitor Android project, syncs native plugins, builds `assembleDebug`, and uploads `app-debug.apk` as a workflow artifact for 14 days. The Android project is generated during CI rather than committed as generated boilerplate. A successful workflow is required before calling the APK build complete.
 
-The Android app still needs a durable local SQLite database, an outbox of pending mutations, persisted sync cursor, retry with backoff, conflict UI, and visible offline/sync state. The current `useLocalState('acc-ops.v1')` is not a substitute for this database/outbox. Migrate existing local operations without loss and test app restart, force-stop, offline edits, reconnect, duplicate delivery, simultaneous edits, and backup restore.
+## Remaining verification and product work
 
-## Known limitations
+- Run the new CI workflow to completion and fix any TypeScript/Gradle issues it exposes.
+- Install the APK on a physical Android device and test first-launch migration, migration verification, force-stop/restart persistence, airplane-mode edits, reconnection, duplicate delivery, remote updates, and simultaneous edits.
+- Provision D1/Worker and configure the endpoint/token in Settings.
+- Add an interactive conflict review/merge workflow and tests for conflict recovery.
+- Add explicit backup/restore for the SQLite database and outbox.
+- Decide whether the local database must be encrypted at rest and implement a safe key lifecycle if required.
+- R2 is not provisioned until attachments or large backup objects require it.
 
-- Capacitor Android project files have not yet been generated or built.
-- The typed Cloudflare sync client exists but is not integrated into the React UI.
-- The adapter requires an HTTPS endpoint and a bearer credential supplied at runtime; no credential is embedded in the APK.
-- No token issuance or rotation endpoint exists; token provisioning is manual.
-- No live Cloudflare account/database has been provisioned.
-- No automated build/test workflow has completed; no deployment has run in this environment.
-- R2 is intentionally not provisioned until actual attachment/backup object-storage requirements are defined.
+## Safety guarantees and non-claims
 
-## Current implementation checkpoint
-
-The React entry point no longer imports the private `@instinct/files` package. The old `FileRouter` wrapper is removed, and copy buttons use the browser clipboard API with a fallback. Existing sections and data/engine modules are retained. The local persistence hook delays the main UI until stored operations are loaded and exposes local read/write errors.
-
-The sync client implements health, paginated pull, and batched mutation calls. It deliberately does not persist credentials or enable automatic sync yet: that requires a native secure credential provider and an explicit conflict-resolution workflow in the UI. Do not place the bearer token in Vite environment variables, source files, or ordinary localStorage.
+The migration never deletes the old IndexedDB/localStorage value. It verifies the SQLite copy before returning the migrated value. Local edits and their outbox rows are committed together. Conflicts are preserved rather than silently replacing the local state. However, these are code-level protections until they pass physical-device tests; no successful end-to-end sync, Cloudflare deployment, or release-signed APK is claimed yet.
