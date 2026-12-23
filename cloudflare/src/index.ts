@@ -103,9 +103,9 @@ export default {
       const raw = Number(url.searchParams.get("since") ?? "0");
       const since = Number.isSafeInteger(raw) && raw >= 0 ? raw : 0;
       const rows = await env.DB.prepare(
-        "SELECT id, payload, revision, updated_at, deleted_at FROM documents WHERE rowid > ? ORDER BY rowid LIMIT 500"
+        "SELECT rowid AS cursor, id, payload, revision, updated_at, deleted_at FROM documents WHERE rowid > ? ORDER BY rowid LIMIT 500"
       ).bind(since).all();
-      const cursor = rows.results.length ? rows.results[rows.results.length - 1].rowid : since;
+      const cursor = rows.results.length ? rows.results[rows.results.length - 1].cursor : since;
       return json({ documents: rows.results, cursor, hasMore: rows.results.length === 500 }, 200, headers);
     }
 
