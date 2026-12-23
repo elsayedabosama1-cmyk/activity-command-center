@@ -69,12 +69,12 @@ async function performSync(): Promise<SyncReport> {
     for (let i = 0; i < results.length; i++) {
       const result = results[i];
       const item = sendable[i];
-      if (result.status === 'applied' || result.status === 'duplicate') {
-        await markMutationApplied(item, result.revision);
-        pushed++;
-      } else {
+      if (result.status === 'conflict') {
         await preserveConflict(item, result.server ? result.server.payload : null);
         blocked.add(item.document_id);
+      } else {
+        await markMutationApplied(item, result.revision);
+        pushed++;
       }
     }
     if (page === 999) throw new Error('Sync outbox exceeded the 1000-batch safety limit');
