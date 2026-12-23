@@ -256,7 +256,8 @@ export async function applyRemoteDocument(id: string, payload: string, revision:
   const db = await openNativeDb();
   const pending = await query(db, 'SELECT id FROM sync_outbox WHERE document_id = ? LIMIT 1', [id]);
   const conflicts = await query(db, 'SELECT id FROM sync_conflicts WHERE document_id = ? AND resolved_at IS NULL LIMIT 1', [id]);
-  if (pending.values?.length || conflicts.values?.length) return false;
+  const current = await query(db, 'SELECT revision FROM sync_documents WHERE id = ?', [id]);
+  if (pending.values?.length || conflicts.values?.length || Number(current.values?.[0]?.revision ?? 0) > revision) return false;
   await db.execute('BEGIN IMMEDIATE;');
   try {
     await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [id, payload, new Date().toISOString()]);
