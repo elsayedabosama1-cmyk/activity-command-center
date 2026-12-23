@@ -63,8 +63,15 @@ The Android app must use a durable local database (SQLite/Room or a verified equ
 ## Known limitations of this first backend slice
 
 - Capacitor Android project files have not yet been generated or built.
-- No Cloudflare sync client adapter has been integrated into the React UI.
+- A typed Cloudflare sync client adapter exists at `src/platform/cloudflare-sync.ts`, but it is not yet integrated into the React UI.
+- The adapter requires an HTTPS endpoint and a bearer credential supplied at runtime; no credential is embedded in the APK.
 - No token issuance or rotation endpoint exists; token provisioning is manual.
 - No live Cloudflare account/database has been provisioned.
 - No automated build/test workflow has completed; no deployment has run in this environment.
 - R2 is intentionally not provisioned until actual attachment/backup object-storage requirements are defined.
+
+## Current implementation checkpoint
+
+The React entry point no longer imports the private `@instinct/files` package. The old `FileRouter` wrapper is removed, and the copy buttons use the browser clipboard API with a fallback. Existing sections and data/engine modules are retained. The new local persistence hook delays the main UI until the stored operation list is loaded, and exposes local read/write errors.
+
+The sync client in `src/platform/cloudflare-sync.ts` implements health, paginated pull, and batched mutation calls. It deliberately does not persist credentials or enable automatic sync yet: that requires a native secure credential provider and an explicit conflict-resolution workflow in the UI. Do not place the bearer token in Vite environment variables, source files, or ordinary localStorage.
