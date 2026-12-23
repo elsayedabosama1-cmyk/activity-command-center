@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CopyButton, useLocalState } from '@instinct/files';
+import { useLocalState } from './platform/local-state';
 import {
     BASE, Data, Op, Rec, STAGES, STAGE_AR, RIGHTS_AR, TASK_STATUSES, REQ_STATUSES, OPEN,
     applyOps, audit, cairoDay, fmtDate, fmtDay, integrity, intelligence, isOverdue, kpis, pname, projectStats, search, toCSV, norm,
@@ -28,6 +28,7 @@ function Kpi({ label, value, hint, tone, onClick }: { label: string; value: numb
 }
 const Empty = ({ t }: { t: string }) => <div className="cc-empty">{t}</div>;
 const Sec = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <section className="cc-card cc-sec"><div className="cc-sec-h"><h3>{title}</h3>{right}</div>{children}</section>;
+const CopyButton = ({ text, label, compact }: { text: string; label: string; compact?: boolean }) => <button type="button" className={'cc-btn' + (compact ? ' ghost' : '')} onClick={async () => { try { await navigator.clipboard.writeText(text); } catch { const area = document.createElement('textarea'); area.value = text; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); } }}>{label}</button>;
 
 export function App() {
     const [ops, setOps, saved] = useLocalState<Op[]>('acc-ops.v1', []);
@@ -74,9 +75,9 @@ export function App() {
                 </div>
             </header>
             {syncMsg && <div className="cc-toast">{syncMsg}</div>}
-            {saved && !saved.ready ? null : null}
+            {!saved.ready && <div className="cc-toast">جارٍ تحميل البيانات المحفوظة على هذا الجهاز…</div>}{saved.error && <div className="cc-toast">تعذر حفظ البيانات محليًا: {saved.error}</div>}
             <main className="cc-body">
-                {loading ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
+                {loading || !saved.ready ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
                     {view === 'mediaops' && <MediaOperations />}
                     {view === 'newsintel' && <NewsIntelligence />}
