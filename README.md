@@ -31,3 +31,7 @@
 ## ملاحظات أمنية
 
 الواجهة لا تُظهر في المصدر مسار مصادقة مستقلًا خاصًا بها؛ الوصول الخاص يعتمد على إعدادات واستضافة File. تحقق من صلاحيات مشاركة الملف داخل المستضيف، ولا تعتبر وصف "خاص" في README بديلًا عن فحص إعدادات الوصول الفعلية. لا تنشر `src/data.ts` أو نسخة مبنية من اللوحة علنًا؛ قد تحتوي على سجلات تشغيلية شخصية.
+
+## Android and offline synchronization
+
+The initial Cloudflare Worker + D1 backend and the Android migration plan are documented in [docs/ANDROID-CLOUDFLARE.md](docs/ANDROID-CLOUDFLARE.md). This backend scaffolding is not yet a deployed service or a completed Android APK.

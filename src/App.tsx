@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CopyButton, useLocalState } from '@instinct/files';
+import { useLocalState } from './platform/local-state';
+import { syncOnce } from './platform/sync-engine';
+import { Capacitor } from '@capacitor/core';
+import { getSyncEndpoint, setSyncEndpoint, setSyncToken } from './platform/local-db';
 import {
     BASE, Data, Op, Rec, STAGES, STAGE_AR, RIGHTS_AR, TASK_STATUSES, REQ_STATUSES, OPEN,
     applyOps, audit, cairoDay, fmtDate, fmtDay, integrity, intelligence, isOverdue, kpis, pname, projectStats, search, toCSV, norm,
@@ -28,6 +31,7 @@ function Kpi({ label, value, hint, tone, onClick }: { label: string; value: numb
 }
 const Empty = ({ t }: { t: string }) => <div className="cc-empty">{t}</div>;
 const Sec = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <section className="cc-card cc-sec"><div className="cc-sec-h"><h3>{title}</h3>{right}</div>{children}</section>;
+const CopyButton = ({ text, label, compact }: { text: string; label: string; compact?: boolean }) => <button type="button" className={'cc-btn' + (compact ? ' ghost' : '')} onClick={async () => { try { await navigator.clipboard.writeText(text); } catch { const area = document.createElement('textarea'); area.value = text; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); } }}>{label}</button>;
 
 export function App() {
     const [ops, setOps, saved] = useLocalState<Op[]>('acc-ops.v1', []);
@@ -40,6 +44,24 @@ export function App() {
     const [menu, setMenu] = useState(false);
     const [q, setQ] = useState('');
     const [syncMsg, setSyncMsg] = useState('');
+    const [syncReport, setSyncReport] = useState<any>(null);
+    const retryTimer = useRef<number | null>(null);
+    const retryCount = useRef(0);
+    const runCloudSync = async () => {
+        try {
+            const report = await syncOnce();
+            setSyncReport(report);
+            if (report.status === 'synced' || report.status === 'not-configured') retryCount.current = 0;
+        } catch (reason) {
+            setSyncReport({ status: 'failed', message: reason instanceof Error ? reason.message : 'تعذرت المزامنة' });
+            if (navigator.onLine && retryCount.current < 6) {
+                const delay = Math.min(60000, 2000 * (2 ** retryCount.current));
+                retryCount.current += 1;
+                if (retryTimer.current !== null) window.clearTimeout(retryTimer.current);
+                retryTimer.current = window.setTimeout(() => { void runCloudSync(); }, delay);
+            }
+        }
+    };
     const d = useMemo(() => applyOps(ops), [ops, syncedAt]);
     const k = useMemo(() => kpis(d, now), [d, now]);
     const ic = useMemo(() => integrity(d), [d]);
@@ -47,6 +69,13 @@ export function App() {
     const hi = insights.filter((i) => i.sev === 'عالية').length;
     useEffect(() => { setLoading(true); const t = setTimeout(() => setLoading(false), 500); return () => clearTimeout(t); }, []);
     useEffect(() => { const t = setInterval(() => { setNow(new Date()); }, 60000); return () => clearInterval(t); }, []);
+    useEffect(() => {
+        if (!saved.ready) return;
+        const timer = window.setTimeout(() => { void runCloudSync(); }, 900);
+        const onOnline = () => { void runCloudSync(); };
+        window.addEventListener('online', onOnline);
+        return () => { window.clearTimeout(timer); if (retryTimer.current !== null) window.clearTimeout(retryTimer.current); window.removeEventListener('online', onOnline); };
+    }, [saved.ready, ops]);
     const sync = () => { const t = new Date(); setNow(t); setSyncedAt(t); setSyncMsg('أُعيد حساب كل شيء من البيانات المضمنة في هذه النسخة'); setTimeout(() => setSyncMsg(''), 4000); };
     const push = (o: Op) => setOps([...(ops || []), o]);
     const nid = (p: string, col: Rec[]) => p + 'L' + String(col.filter((x) => x.local).length + 1).padStart(3, '0');
@@ -68,15 +97,15 @@ export function App() {
                     {q.trim() && <div className="cc-results">{Object.keys(hits).length === 0 ? <div className="cc-empty">لا نتائج</div> : Object.entries(hits).map(([g, hs]) => <div key={g}><h4>{g} <i>{hs.length}</i></h4>{hs.slice(0, 5).map((h) => <button type="button" key={h.id} onClick={() => { open(h.kind, h.id); setQ(''); }}><b>{h.title.slice(0, 80)}</b><small>{h.sub}</small></button>)}</div>)}</div>}</div>
                 <div className="cc-top-r">
                     <button type="button" className="cc-chip" onClick={() => go('intel')} title="تنبيهات عالية الخطورة">تنبيهات {hi}</button>
-                    <div className="cc-sync"><small>آخر إعادة احتساب</small><b>{syncedAt.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</b></div>
+                    <div className="cc-sync"><small>آخر إعادة احتساب</small><b>{syncedAt.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</b><small>{syncReport?.message || 'حالة المزامنة: جارٍ التحقق'}</small></div>
                     <button type="button" className="cc-btn" onClick={sync}>إعادة احتساب</button>
                     <button type="button" className="cc-btn ghost" onClick={() => go('settings')}>تصدير ونسخ احتياطي</button>
                 </div>
             </header>
             {syncMsg && <div className="cc-toast">{syncMsg}</div>}
-            {saved && !saved.ready ? null : null}
+            {!saved.ready && <div className="cc-toast">جارٍ تحميل البيانات المحفوظة على هذا الجهاز…</div>}{saved.error && <div className="cc-toast">تعذر حفظ البيانات محليًا: {saved.error}</div>}
             <main className="cc-body">
-                {loading ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
+                {loading || !saved.ready ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
                     {view === 'mediaops' && <MediaOperations />}
                     {view === 'newsintel' && <NewsIntelligence />}
@@ -90,7 +119,7 @@ export function App() {
                     {view === 'intel' && <Intel insights={insights} open={open} />}
                     {view === 'files' && <Files d={d} open={open} />}
                     {view === 'audit' && <Audit d={d} now={now} open={open} />}
-                    {view === 'settings' && <Settings d={d} ops={ops || []} setOps={setOps} saved={saved} ic={ic} syncedAt={syncedAt} />}
+                    {view === 'settings' && <Settings d={d} ops={ops || []} setOps={setOps} saved={saved} ic={ic} syncedAt={syncedAt} syncReport={syncReport} runCloudSync={runCloudSync} />}
                 </>}
             </main>
         </div>
@@ -432,19 +461,76 @@ function Audit({ d, now, open }: any) {
 }
 
 // ---------- Settings ----------
-function Settings({ d, ops, setOps, saved, ic, syncedAt }: any) {
+function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSync }: any) {
     const json = useMemo(() => JSON.stringify({ exportedAt: new Date().toISOString(), localEdits: ops, data: BASE }, null, 1), [ops]);
     const small = JSON.stringify({ localEdits: ops });
     const [sure, setSure] = useState(false);
+    const [endpoint, setEndpoint] = useState('');
+    const [token, setToken] = useState('');
+    const [configMessage, setConfigMessage] = useState('');
+    const [savingConfig, setSavingConfig] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [importMessage, setImportMessage] = useState('');
+    const native = Capacitor.isNativePlatform();
+    useEffect(() => {
+        if (native) getSyncEndpoint().then(setEndpoint).catch((e) => setConfigMessage(e instanceof Error ? e.message : 'تعذر تحميل الإعدادات'));
+    }, [native]);
+    const importLegacyEdits = () => {
+        try {
+            const parsed = JSON.parse(importText);
+            const incoming = Array.isArray(parsed) ? parsed : parsed?.localEdits;
+            if (!Array.isArray(incoming) || incoming.some((op: any) => !op || !['req', 'task', 'status', 'video'].includes(op.t) || typeof op.id !== 'string' || typeof op.at !== 'string')) {
+                throw new Error('الملف لا يحتوي على قائمة تعديلات صالحة');
+            }
+            const known = new Set(ops.map((op: any) => [op.t, op.id, op.at].join('|')));
+            const additions = incoming.filter((op: any) => { const key = [op.t, op.id, op.at].join('|'); if (known.has(key)) return false; known.add(key); return true; });
+            if (!additions.length) {
+                setImportMessage('كل التعديلات المستوردة موجودة بالفعل؛ لم يتكرر أي سجل.');
+                return;
+            }
+            setOps([...ops, ...additions]);
+            setImportText('');
+            setImportMessage(`تم دمج ${additions.length} تعديل دون حذف التعديلات الحالية.`);
+        } catch (e) {
+            setImportMessage(e instanceof Error ? e.message : 'تعذر استيراد التعديلات');
+        }
+    };
+    const saveConfig = async () => {
+        setSavingConfig(true);
+        setConfigMessage('');
+        try {
+            const parsed = new URL(endpoint.trim());
+            if (parsed.protocol !== 'https:') throw new Error('عنوان الخادم يجب أن يبدأ بـ https://');
+            await setSyncEndpoint(endpoint.trim());
+            if (token.trim()) await setSyncToken(token.trim());
+            setToken('');
+            setConfigMessage('تم حفظ الإعدادات محليًا في قاعدة SQLite، والمفتاح في التخزين الآمن للجهاز.');
+            await runCloudSync();
+        } catch (e) {
+            setConfigMessage(e instanceof Error ? e.message : 'تعذر حفظ الإعدادات');
+        } finally {
+            setSavingConfig(false);
+        }
+    };
     return <div className="cc-grid">
-        <Sec title="حالة قاعدة البيانات"><div className="cc-facts"><span>المصدر: بيانات مضمنة في النسخة (قراءة فقط)</span><span>تاريخ بناء البيانات: {fmtDate(BASE.generatedAt)}</span><span>آخر إعادة حساب: {syncedAt.toLocaleTimeString('ar-EG')}</span><span>تعديلات الجلسة: {ops.length}</span></div>
-            <p className="cc-warn">التعديلات تُحفظ محليًا في هذا المتصفح، ولا تتزامن بين الأجهزة ولا تُدمج تلقائيًا في البيانات الأساسية. صدّر نسخة احتياطية قبل مسح بيانات المتصفح أو تغيير الجهاز.</p>
+        <Sec title="حالة قاعدة البيانات"><div className="cc-facts"><span>المصدر: بيانات أساسية مضمنة + تعديلات محلية محفوظة</span><span>تاريخ بناء البيانات: {fmtDate(BASE.generatedAt)}</span><span>آخر إعادة حساب: {syncedAt.toLocaleTimeString('ar-EG')}</span><span>تعديلات محلية: {ops.length}</span><span>التخزين: {native ? 'SQLite Native على الجهاز' : 'IndexedDB في المتصفح'}</span></div>
+            <p className="cc-warn">على Android تُحفظ التعديلات في قاعدة SQLite داخل مساحة التطبيق الخاصة. تبقى نسخة التخزين القديمة كما هي بعد نقل البيانات للتحقق وعدم فقدها.</p>
             {ic.map((c: any) => <div key={c.name} className="cc-audit-r"><b>{c.name}</b><span className={c.ok ? 'ok' : 'er'}>{c.ok ? '✓' : '✗'}</span><small>{c.detail}</small></div>)}</Sec>
-        <Sec title="تعديلات الجلسة دي">{ops.length === 0 ? <Empty t="لا تعديلات في الجلسة دي" /> : <><p>{ops.length} تعديل محلي محفوظ في هذا المتصفح، ولم يُدمج بعد في البيانات الأساسية المضمنة في النسخة. يمكنك نسخها للاحتفاظ بها أو مراجعتها قبل تحديث البيانات الأساسية.</p><textarea readOnly className="cc-ta" value={small} /><CopyButton text={small} label="نسخ التعديلات" compact />
-            {!sure ? <button type="button" className="cc-btn ghost" onClick={() => setSure(true)}>مسح تعديلات الجلسة</button> : <button type="button" className="cc-btn er" onClick={() => { setOps([]); setSure(false); }}>تأكيد المسح</button>}</>}</Sec>
-        <Sec title="نسخة احتياطية كاملة (JSON)"><p>النسخة الاحتياطية تظهر كنص JSON قابل للنسخ، وتشمل البيانات الأساسية والتعديلات المحلية الحالية. احتفظ بها خارج المتصفح؛ واستعادة التعديلات تتطلب دمجها في مصدر البيانات أو استيرادها عبر آلية مخصصة.</p><textarea readOnly className="cc-ta tall" value={json} /><CopyButton text={json} label="نسخ النسخة الاحتياطية" compact /></Sec>
-        <Sec title="الخصوصية"><ul className="cc-list"><li>حماية الوصول ومشاركة الرابط تتحكم فيهما إعدادات مستضيف File؛ لا يمكن إثبات مستوى الحماية من شيفرة الواجهة وحدها.</li><li>قد تتضمن البيانات سجلات ومعلومات تشغيلية؛ تعامل مع المستودع والنسخ الاحتياطية باعتبارها بيانات خاصة.</li><li>لا تغيّر إعدادات المشاركة أو الحماية قبل التأكد من أثرها على سرية بيانات المركز.</li></ul></Sec>
-        <Sec title="ما لا يعمل (حدود الاستضافة الخاصة)"><ul className="cc-list"><li>لا خادم محلي ولا ملف data/command-center.json يعيش على جهازك: لا يوجد بيئة تستقبل اتصالا. البيانات ملف مضمن أحدّثه أنا وأعيد بناء الصفحة.</li><li>لا يوجد تحديث دوري تلقائي للمؤشرات؛ إعادة الاحتساب تتم فقط عند الضغط على زر «إعادة احتساب»، ولا تتصل بقاعدة بيانات حية أو خدمة مزامنة خارجية.</li><li>التعديلات تحفظ محليًا في المتصفح الحالي فقط؛ لا تتزامن بين الأجهزة ولا تُدمج تلقائيًا في البيانات الأساسية.</li><li>تنزيل CSV وJSON كملفات محظور في العارض: يظهران كنص للنسخ.</li><li>لا تسجيل تلقائي لأفعالي لحظة حدوثها: أضيف الأحداث عند تحديث البيانات. لا تدقيق ليلي تلقائي.</li></ul></Sec></div>;
+        <Sec title="المزامنة بين الأجهزة">
+            <p>التعديلات تحفظ أولًا داخل SQLite وطابور إرسال دائم. عند توافر الإنترنت والإعدادات، يسحب التطبيق التغييرات ويرفع الطابور تلقائيًا. أي تعارض يُحفظ منفصلًا ولا يستبدل التعديل المحلي بصمت.</p>
+            <div className="cc-facts"><span>الحالة: {syncReport?.message || 'لم تبدأ المزامنة بعد'}</span><span>التعارضات المحفوظة: {syncReport?.conflicts ?? '—'}</span></div>
+            {!native && <p className="cc-warn">إعداد المفتاح متاح من نسخة Android المثبتة فقط؛ لا يُحفظ أي مفتاح في المتصفح.</p>}
+            {native && <><label>عنوان خادم Cloudflare Worker</label><input className="cc-input" type="url" value={endpoint} onChange={(e) => setEndpoint(e.target.value)} placeholder="https://your-worker.workers.dev" dir="ltr" />
+                <label>مفتاح المزامنة (يُحفظ في Android Keystore)</label><input className="cc-input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="اتركه فارغًا للإبقاء على المفتاح المحفوظ" autoComplete="new-password" dir="ltr" />
+                <div className="cc-row"><button type="button" className="cc-btn" disabled={savingConfig} onClick={() => void saveConfig()}>{savingConfig ? 'جارٍ الحفظ…' : 'حفظ الإعدادات وتشغيل المزامنة'}</button><button type="button" className="cc-btn ghost" onClick={() => void runCloudSync()}>مزامنة الآن</button></div>
+                {configMessage && <p className="cc-toast">{configMessage}</p>}</>}
+        </Sec>
+        <Sec title="تعديلاتك المحلية">{ops.length === 0 ? <Empty t="لا تعديلات محلية" /> : <><p>{ops.length} تعديل محفوظ محليًا. يمكنك نسخه للاحتفاظ بنسخة مستقلة.</p><textarea readOnly className="cc-ta" value={small} /><CopyButton text={small} label="نسخ التعديلات" compact />
+            {!sure ? <button type="button" className="cc-btn ghost" onClick={() => setSure(true)}>مسح التعديلات المحلية</button> : <button type="button" className="cc-btn er" onClick={() => { setOps([]); setSure(false); }}>تأكيد المسح</button>}</>}</Sec>
+        <Sec title="نقل تعديلات المتصفح القديم"><p>لو كانت التعديلات محفوظة في متصفح على نطاق مختلف، انسخ «التعديلات» أو النسخة الاحتياطية من التطبيق القديم والصق JSON هنا. سيتم دمج السجلات الجديدة فقط، مع الإبقاء على التعديلات الموجودة.</p><textarea className="cc-ta tall" value={importText} onChange={(e) => setImportText(e.target.value)} placeholder='الصق JSON الذي يحتوي على localEdits هنا' /><div className="cc-row"><button type="button" className="cc-btn" onClick={importLegacyEdits} disabled={!importText.trim()}>استيراد ودمج التعديلات</button></div>{importMessage && <p className="cc-toast">{importMessage}</p>}</Sec>
+        <Sec title="نسخة احتياطية كاملة (JSON)"><p>تشمل البيانات الأساسية والتعديلات المحلية الحالية. احتفظ بها خارج الهاتف.</p><textarea readOnly className="cc-ta tall" value={json} /><CopyButton text={json} label="نسخ النسخة الاحتياطية" compact /></Sec>
+        <Sec title="الخصوصية"><ul className="cc-list"><li>قاعدة SQLite محفوظة داخل مساحة التطبيق على الجهاز.</li><li>مفتاح المزامنة لا يدخل ملفات JavaScript؛ يُحفظ عبر إضافة التخزين الآمن المعتمدة على Android Keystore.</li><li>خادم المزامنة لا يعمل حتى يتم إدخال عنوان Worker ومفتاحه الصحيحين.</li></ul></Sec>
+    </div>;
 }
 
 // ---------- Drawer ----------

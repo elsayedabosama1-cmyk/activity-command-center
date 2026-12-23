@@ -1,0 +1,12 @@
+name = "activity-command-center-sync"
+main = "src/index.ts"
+compatibility_date = "2026-12-23"
+
+[vars]
+APP_ORIGIN = "https://localhost" # Capacitor Android WebView origin; add other trusted origins as needed
+
+[[d1_databases]]
+binding = "DB"
+database_name = "activity-command-center"
+database_id = "REPLACE-WITH-D1-DATABASE-ID"
+migrations_dir = "migrations"

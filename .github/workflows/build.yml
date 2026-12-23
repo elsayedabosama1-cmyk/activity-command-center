@@ -1,0 +1,32 @@
+name: Android APK build and web checks
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/android-cloudflare-sync
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck and web build
+        run: npm run build
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync native plugins
+        run: npx cap sync android
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: activity-command-center-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
