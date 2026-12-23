@@ -106,7 +106,7 @@ export function App() {
             {!saved.ready && <div className="cc-toast">جارٍ تحميل البيانات المحفوظة على هذا الجهاز…</div>}{saved.error && <div className="cc-toast">تعذر حفظ البيانات محليًا: {saved.error}</div>}
             <main className="cc-body">
                 {loading || !saved.ready ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
-                    {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
+                    {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} syncReport={syncReport} saved={saved} syncedAt={syncedAt} ic={ic} />}
                     {view === 'mediaops' && <MediaOperations />}
                     {view === 'newsintel' && <NewsIntelligence />}
                     {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} />}
@@ -238,9 +238,10 @@ function NewsIntelligence() {
 }
 
 // ---------- Overview ----------
-function Overview({ d, k, now, insights, open, go }: any) {
+function Overview({ d, k, now, insights, open, go, syncReport, saved, syncedAt, ic }: any) {
     const events = d.events.slice(0, 50);
     const [fp, setFp] = useState(''); const [ft, setFt] = useState(''); const [fs, setFs] = useState(''); const [fd, setFd] = useState('');
+    const [focus, setFocus] = useState(false);
     const types = [...new Set(d.events.map((e: Rec) => e.type))] as string[];
     const sts = [...new Set(d.events.map((e: Rec) => e.next).filter(Boolean))] as string[];
     const shown = d.events.filter((e: Rec) => (!fp || e.project === fp) && (!ft || e.type === ft) && (!fs || e.next === fs) && (!fd || cairoDay(e.at) === fd)).slice(0, 50);
@@ -249,35 +250,51 @@ function Overview({ d, k, now, insights, open, go }: any) {
     const days: [string, number][] = []; for (let i = 11; i >= 0; i--) { const dt = new Date(now.getTime() - i * 86400000); const key = cairoDay(dt); days.push([key, d.events.filter((e: Rec) => cairoDay(e.at) === key).length]); }
     const maxD = Math.max(1, ...days.map((x) => x[1]));
     const facts = insights.filter((i: any) => ['نشاط'].includes(i.group) && i.sev !== 'معلومة' || i.sev === 'عالية').slice(0, 8);
+    const urgentTasks = d.tasks.filter((t: Rec) => !['مكتمل','ملغي'].includes(t.status) && (isOverdue(t, now) || ['متعثر','بانتظار قرار','غير مؤكد'].includes(t.status))).sort((a: Rec,b: Rec) => Number(isOverdue(b,now))-Number(isOverdue(a,now))).slice(0,5);
+    const agenda = d.tasks.filter((t: Rec) => t.due && !['مكتمل','ملغي'].includes(t.status) && cairoDay(t.due) <= cairoDay(now)).slice(0,5);
+    const priorityProjects = d.projects.map((p: Rec) => ({p, stats: projectStats(d,p,now)})).filter((x: any)=>x.stats.open>0).sort((a: any,b: any)=>(b.stats.overdue-a.stats.overdue)||(b.stats.open-a.stats.open)).slice(0,3);
+    const alerts = [...insights.filter((i: any)=>i.sev==='عالية'), ...urgentTasks.map((t: Rec)=>({id:t.id, title:t.description, why: t.status==='متعثر'?'مهمة متعثرة':isOverdue(t,now)?'تجاوزت موعد الاستحقاق':'تحتاج قرارًا أو تأكيدًا', kind:'حقيقة'}))].slice(0,6);
+    const syncLabel = syncReport?.status === 'synced' ? 'متزامن' : syncReport?.status === 'failed' ? 'تعذرت المزامنة' : syncReport?.status === 'not-configured' ? 'غير مهيأ' : 'جارٍ التحقق';
     return <div className="cc-grid">
-        <p className="cc-hint">اسحب يمين وشمال للتنقل بين الأرقام ←→</p>
+        <div className="cc-overview-head"><div><span className="cc-section-kicker">COMMAND OVERVIEW</span><h1>صورة الموقف</h1><p>ملخص تشغيلي مبني على السجلات المحفوظة على هذا الجهاز.</p></div><div className="cc-overview-actions"><button type="button" className="cc-btn" onClick={()=>go('tasks')}>＋ مهمة جديدة</button><button type="button" className="cc-btn ghost" onClick={()=>go('log')}>＋ تسجيل طلب</button><button type="button" className={'cc-btn '+(focus?'':'ghost')} onClick={()=>setFocus(!focus)}>{focus?'إلغاء وضع التركيز':'وضع التركيز'}</button></div></div>
+        <section className="cc-exec-summary"><div><small>الملخص التنفيذي</small><b>{k.overdue ? `لديك ${k.overdue} مهام متأخرة تحتاج متابعة` : k.blocked ? `هناك ${k.blocked} عناصر متعثرة` : k.pendingDecisions ? `هناك ${k.pendingDecisions} قرارات تنتظر الحسم` : 'لا تظهر أولوية حرجة من المؤشرات الحالية'}</b><p>المشروعات النشطة: {k.activeProjects} · المهام المفتوحة: {k.openTasks} · القرارات المعلقة: {k.pendingDecisions}</p></div><span>تاريخ البيانات: {fmtDate(d.generatedAt)}</span></section>
+        <section className="cc-health-strip"><div><small>قاعدة البيانات</small><b className={saved?.ready?'ok':'wa'}>{saved?.ready?'تم تحميل البيانات':'جارٍ التحميل'}</b></div><div><small>سلامة السجلات</small><b className={ic?.every((x:any)=>x.ok)?'ok':'er'}>{ic?.every((x:any)=>x.ok)?'سليمة':'تحتاج مراجعة'}</b></div><div><small>المزامنة</small><b>{syncLabel}</b></div><div><small>آخر تحديث محلي</small><b>{syncedAt?.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</b></div></section>
         <div className="cc-kpis">
             <Kpi label="مشاريع نشطة" value={k.activeProjects} onClick={() => go('projects')} />
             <Kpi label="مهام مفتوحة" value={k.openTasks} hint="تشمل بانتظار قرار ومتعثر" onClick={() => go('tasks')} />
-            <Kpi label="مهام متأخرة" value={k.overdue} tone="er" hint={d.tasks.some((t: Rec) => t.due) ? '' : 'لا تواريخ استحقاق مسجلة'} />
+            <Kpi label="مهام متأخرة" value={k.overdue} tone="er" hint={d.tasks.some((t: Rec) => t.due) ? '' : 'لا تواريخ استحقاق مسجلة'} onClick={()=>go('tasks')} />
             <Kpi label="مهام مكتملة" value={k.completed} tone="ok" />
             <Kpi label="طلبات اليوم" value={k.requestsToday} tone="vi" onClick={() => go('log')} />
             <Kpi label="فيديوهات قيد المراجعة" value={k.videosReview} tone="vi" onClick={() => go('videos')} />
             <Kpi label="فيديوهات منشورة" value={k.videosPublished} tone="ok" />
             <Kpi label="قرارات معلّقة" value={k.pendingDecisions} tone="wa" onClick={() => go('tasks')} />
-            <Kpi label="أنشطة متعثرة" value={k.blocked} tone="er" />
+            <Kpi label="أنشطة متعثرة" value={k.blocked} tone="er" onClick={()=>go('intel')} />
             <Kpi label="حالتها غير مؤكدة" value={k.unverified} tone="vi" hint="اضغط لتقرر" onClick={() => go('tasks')} />
         </div>
-        <Sec title="مهام حسب الحالة"><div className="cc-bars">{byStatus.map(([s, n]) => <div key={s}><span>{s}</span><div className="cc-bar"><i style={{ width: (n / maxS) * 100 + '%' }} /></div><b>{n}</b></div>)}</div></Sec>
-        <Sec title="الأحداث آخر 12 يوما"><div className="cc-col">{days.map(([key, n]) => <div key={key} title={key + ': ' + n}><i style={{ height: Math.max(2, (n / maxD) * 100) + '%' }} /><small>{key.slice(8)}</small><b>{n}</b></div>)}</div></Sec>
-        <Sec title="رؤى تنفيذية" right={<button type="button" className="cc-link" onClick={() => go('intel')}>كل الرؤى</button>}>
-            {facts.length === 0 ? <Empty t="لا رؤى بعد" /> : <ul className="cc-list">{facts.map((i: any) => <li key={i.id}><span className={'cc-tag ' + (i.kind === 'حقيقة' ? 'f' : 'a')}>{i.kind}</span> <b>{i.title}</b><p>{i.why}</p></li>)}</ul>}
-        </Sec>
-        <Sec title={`الجدول الزمني (آخر ${shown.length} من ${d.events.length} حدث)`}>
-            <div className="cc-filters">
-                <select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">كل المشاريع</option>{d.projects.map((p: Rec) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-                <select value={ft} onChange={(e) => setFt(e.target.value)}><option value="">كل الأنواع</option>{types.map((t) => <option key={t}>{t}</option>)}</select>
-                <select value={fs} onChange={(e) => setFs(e.target.value)}><option value="">كل الحالات</option>{sts.map((t) => <option key={t}>{t}</option>)}</select>
-                <input type="date" value={fd} onChange={(e) => setFd(e.target.value)} aria-label="التاريخ" />
-                {(fp || ft || fs || fd) && <button type="button" className="cc-btn ghost" onClick={() => { setFp(''); setFt(''); setFs(''); setFd(''); }}>مسح</button>}
+        {!focus && <>
+            <Sec title="مركز التنبيهات والأولويات" right={<button type="button" className="cc-link" onClick={()=>go('intel')}>فتح الرؤى</button>}>
+                {alerts.length===0?<Empty t="لا توجد تنبيهات عالية الأولوية وفق البيانات الحالية."/>:<div className="cc-home-alerts">{alerts.map((a:any)=><button type="button" key={a.id} onClick={()=>a.kind==='حقيقة'?go('intel'):go('tasks')}><b>{a.title}</b><small>{a.why}</small></button>)}</div>}
+            </Sec>
+            <div className="cc-home-two">
+                <Sec title="أجندة اليوم والمستحقات">{agenda.length===0?<Empty t="لا توجد مهام بتاريخ استحقاق اليوم أو قبله."/>:<ul className="cc-list">{agenda.map((t:Rec)=><li key={t.id}><b>{t.description}</b><p>{t.due?fmtDate(t.due):''} · {t.status}</p></li>)}</ul>}</Sec>
+                <Sec title="الأكثر احتياجًا للمتابعة"><div className="cc-home-projects">{priorityProjects.length===0?<Empty t="لا توجد مشروعات مفتوحة تحتاج متابعة."/>:priorityProjects.map(({p,stats}:any)=><button type="button" key={p.id} onClick={()=>open('project',p.id)}><b>{p.name}</b><span>{stats.open} مفتوحة · {stats.overdue} متأخرة</span><i><em style={{width:stats.pct+'%'}}/></i><small>إنجاز المهام المسجلة {stats.pct}%</small></button>)}</div></Sec>
             </div>
-            {shown.length === 0 ? <Empty t="لا أحداث مطابقة" /> : <ul className="cc-tl">{shown.map((e: Rec) => <li key={e.id}><span className="cc-ico">{e.type === 'نشر' ? '▲' : e.type === 'قرار' ? '⚑' : e.type === 'طلب جديد' ? '✉' : e.type === 'تغيير حالة' ? '⇄' : '●'}</span><div><b>{e.desc}</b><small>{fmtDate(e.at)} · {e.type} · {pname(d, e.project)}{e.next ? ' · ' : ''}{e.next && <Badge s={e.next} />}{e.local && <em className="cc-loc"> محلي</em>}</small></div>{e.entity && <button type="button" className="cc-link" onClick={() => { const kind = e.entity[0] === 'T' ? 'task' : e.entity[0] === 'R' ? 'request' : e.entity[0] === 'V' ? 'video' : e.entity[0] === 'A' ? 'account' : e.entity[0] === 'F' ? 'file' : e.entity[0] === 'I' ? 'instruction' : 'event'; open(kind, e.entity); }}>{e.entity}</button>}</li>)}</ul>}
-        </Sec>
+            <Sec title="مهام حسب الحالة"><div className="cc-bars">{byStatus.map(([s, n]) => <div key={s}><span>{s}</span><div className="cc-bar"><i style={{ width: (n / maxS) * 100 + '%' }} /></div><b>{n}</b></div>)}</div></Sec>
+            <Sec title="الأحداث آخر 12 يوما"><div className="cc-col">{days.map(([key, n]) => <div key={key} title={key + ': ' + n}><i style={{ height: Math.max(2, (n / maxD) * 100) + '%' }} /><small>{key.slice(8)}</small><b>{n}</b></div>)}</div></Sec>
+            <Sec title="رؤى تنفيذية" right={<button type="button" className="cc-link" onClick={() => go('intel')}>كل الرؤى</button>}>
+                {facts.length === 0 ? <Empty t="لا رؤى بعد" /> : <ul className="cc-list">{facts.map((i: any) => <li key={i.id}><span className={'cc-tag ' + (i.kind === 'حقيقة' ? 'f' : 'a')}>{i.kind}</span> <b>{i.title}</b><p>{i.why}</p></li>)}</ul>}
+            </Sec>
+            <Sec title={`الجدول الزمني (آخر ${shown.length} من ${d.events.length} حدث)`}>
+                <div className="cc-filters">
+                    <select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">كل المشاريع</option>{d.projects.map((p: Rec) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                    <select value={ft} onChange={(e) => setFt(e.target.value)}><option value="">كل الأنواع</option>{types.map((t) => <option key={t}>{t}</option>)}</select>
+                    <select value={fs} onChange={(e) => setFs(e.target.value)}><option value="">كل الحالات</option>{sts.map((t) => <option key={t}>{t}</option>)}</select>
+                    <input type="date" value={fd} onChange={(e) => setFd(e.target.value)} aria-label="التاريخ" />
+                    {(fp || ft || fs || fd) && <button type="button" className="cc-btn ghost" onClick={() => { setFp(''); setFt(''); setFs(''); setFd(''); }}>مسح</button>}
+                </div>
+                {shown.length === 0 ? <Empty t="لا أحداث مطابقة" /> : <ul className="cc-tl">{shown.map((e: Rec) => <li key={e.id}><span className="cc-ico">{e.type === 'نشر' ? '▲' : e.type === 'قرار' ? '⚑' : e.type === 'طلب جديد' ? '✉' : e.type === 'تغيير حالة' ? '⇄' : '●'}</span><div><b>{e.desc}</b><small>{fmtDate(e.at)} · {e.type} · {pname(d, e.project)}{e.next ? ' · ' : ''}{e.next && <Badge s={e.next} />}{e.local && <em className="cc-loc"> محلي</em>}</small></div>{e.entity && <button type="button" className="cc-link" onClick={() => { const kind = e.entity[0] === 'T' ? 'task' : e.entity[0] === 'R' ? 'request' : e.entity[0] === 'V' ? 'video' : e.entity[0] === 'A' ? 'account' : e.entity[0] === 'F' ? 'file' : e.entity[0] === 'I' ? 'instruction' : 'event'; open(kind, e.entity); }}>{e.entity}</button>}</li>)}</ul>}
+            </Sec>
+        </>}
     </div>;
 }
 
