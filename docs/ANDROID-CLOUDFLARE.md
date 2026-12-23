@@ -31,7 +31,7 @@ Base URL: the deployed Worker URL.
 
 A null payload is a tombstone (logical deletion). Each document uses compare-and-swap revisions. A stale base revision returns `conflict` with the current server version; clients must preserve both versions and resolve explicitly rather than overwrite silently. Repeated successful mutation IDs return `duplicate`.
 
-The GET cursor is a D1 rowid cursor, not a timestamp. The client must persist it locally and continue requesting while `hasMore` is true. The client must still perform a full initial pull (cursor 0) when no cursor has been saved.
+The GET cursor is the returned `{since, afterId}` pair based on `updated_at` and document ID. This is update-aware: changed older documents move forward in the ordering when their `updated_at` changes. Persist both cursor fields locally and continue requesting while `hasMore` is true. Start with empty `since` and `afterId` values for the initial pull.
 
 ## Security requirements before production
 
@@ -56,14 +56,15 @@ The current connector session cannot run npm/Cloudflare deployment, so those che
 
 ## Android conversion still required
 
-The current repository is not a standalone build: it has no root package manifest or build configuration and imports private host APIs from `@instinct/files`. Do not replace those APIs with guessed packages. Recover the canonical source/build configuration from the original host first, then port the existing React/TypeScript UI into an Android-capable shell (prefer preserving the UI where compatible).
+The original repository had no standalone build configuration and imported private host APIs from `@instinct/files`. This branch now adds a Vite/React/Capacitor build scaffold, removes `FileRouter` and replaces the private `CopyButton`/`useLocalState` dependency with local implementations. The existing React/TypeScript UI is preserved. The local state hook now uses IndexedDB with a localStorage fallback; this is persistent browser/WebView storage, not yet a verified native SQLite database.
 
 The Android app must use a durable local database (SQLite/Room or a verified equivalent), an outbox of pending mutations, persisted sync cursor, retry with backoff, conflict UI, and a visible offline/sync state. The current `useLocalState('acc-ops.v1')` is not a substitute for this database/outbox. Migrate the existing local operations without loss and test app restart, force-stop, offline edits, reconnect, duplicate delivery, simultaneous edits, and backup restore.
 
 ## Known limitations of this first backend slice
 
-- No Android client adapter has been implemented.
+- Capacitor Android project files have not yet been generated or built.
+- No Cloudflare sync client adapter has been integrated into the React UI.
 - No token issuance or rotation endpoint exists; token provisioning is manual.
 - No live Cloudflare account/database has been provisioned.
-- No automated test suite or deployment has run in this environment.
+- No automated build/test workflow has completed; no deployment has run in this environment.
 - R2 is intentionally not provisioned until actual attachment/backup object-storage requirements are defined.
