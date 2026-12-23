@@ -460,10 +460,32 @@ function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSyn
     const [token, setToken] = useState('');
     const [configMessage, setConfigMessage] = useState('');
     const [savingConfig, setSavingConfig] = useState(false);
+    const [importText, setImportText] = useState('');
+    const [importMessage, setImportMessage] = useState('');
     const native = Capacitor.isNativePlatform();
     useEffect(() => {
         if (native) getSyncEndpoint().then(setEndpoint).catch((e) => setConfigMessage(e instanceof Error ? e.message : 'تعذر تحميل الإعدادات'));
     }, [native]);
+    const importLegacyEdits = () => {
+        try {
+            const parsed = JSON.parse(importText);
+            const incoming = Array.isArray(parsed) ? parsed : parsed?.localEdits;
+            if (!Array.isArray(incoming) || incoming.some((op: any) => !op || !['req', 'task', 'status', 'video'].includes(op.t) || typeof op.id !== 'string' || typeof op.at !== 'string')) {
+                throw new Error('الملف لا يحتوي على قائمة تعديلات صالحة');
+            }
+            const known = new Set(ops.map((op: any) => [op.t, op.id, op.at].join('|')));
+            const additions = incoming.filter((op: any) => !known.has([op.t, op.id, op.at].join('|')));
+            if (!additions.length) {
+                setImportMessage('كل التعديلات المستوردة موجودة بالفعل؛ لم يتكرر أي سجل.');
+                return;
+            }
+            setOps([...ops, ...additions]);
+            setImportText('');
+            setImportMessage(`تم دمج ${additions.length} تعديل دون حذف التعديلات الحالية.`);
+        } catch (e) {
+            setImportMessage(e instanceof Error ? e.message : 'تعذر استيراد التعديلات');
+        }
+    };
     const saveConfig = async () => {
         setSavingConfig(true);
         setConfigMessage('');
@@ -496,6 +518,7 @@ function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSyn
         </Sec>
         <Sec title="تعديلاتك المحلية">{ops.length === 0 ? <Empty t="لا تعديلات محلية" /> : <><p>{ops.length} تعديل محفوظ محليًا. يمكنك نسخه للاحتفاظ بنسخة مستقلة.</p><textarea readOnly className="cc-ta" value={small} /><CopyButton text={small} label="نسخ التعديلات" compact />
             {!sure ? <button type="button" className="cc-btn ghost" onClick={() => setSure(true)}>مسح التعديلات المحلية</button> : <button type="button" className="cc-btn er" onClick={() => { setOps([]); setSure(false); }}>تأكيد المسح</button>}</>}</Sec>
+        <Sec title="نقل تعديلات المتصفح القديم"><p>لو كانت التعديلات محفوظة في متصفح على نطاق مختلف، انسخ «التعديلات» أو النسخة الاحتياطية من التطبيق القديم والصق JSON هنا. سيتم دمج السجلات الجديدة فقط، مع الإبقاء على التعديلات الموجودة.</p><textarea className="cc-ta tall" value={importText} onChange={(e) => setImportText(e.target.value)} placeholder='الصق JSON الذي يحتوي على localEdits هنا' /><div className="cc-row"><button type="button" className="cc-btn" onClick={importLegacyEdits} disabled={!importText.trim()}>استيراد ودمج التعديلات</button></div>{importMessage && <p className="cc-toast">{importMessage}</p>}</Sec>
         <Sec title="نسخة احتياطية كاملة (JSON)"><p>تشمل البيانات الأساسية والتعديلات المحلية الحالية. احتفظ بها خارج الهاتف.</p><textarea readOnly className="cc-ta tall" value={json} /><CopyButton text={json} label="نسخ النسخة الاحتياطية" compact /></Sec>
         <Sec title="الخصوصية"><ul className="cc-list"><li>قاعدة SQLite محفوظة داخل مساحة التطبيق على الجهاز.</li><li>مفتاح المزامنة لا يدخل ملفات JavaScript؛ يُحفظ عبر إضافة التخزين الآمن المعتمدة على Android Keystore.</li><li>خادم المزامنة لا يعمل حتى يتم إدخال عنوان Worker ومفتاحه الصحيحين.</li></ul></Sec>
     </div>;
