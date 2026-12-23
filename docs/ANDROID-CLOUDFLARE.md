@@ -8,7 +8,8 @@ The branch now contains a Capacitor 7 Android shell, a native SQLite persistence
 
 - Android uses `@capacitor-community/sqlite@7.0.3` and a database named `activity_command_center` in the app-private database directory.
 - Tables: `app_kv` (application state), `sync_documents` (local document revision), `sync_outbox` (durable pending mutations), `sync_state` (endpoint/cursor), and `sync_conflicts` (preserved local/server versions).
-- The current editable state key is `acc-ops.v1`. On first native startup, if it is absent from SQLite, the app reads the old `activity-command-center` IndexedDB store and then the old localStorage fallback. It writes the value to SQLite, reads it back to verify, and leaves the old copy untouched. The migrated state is placed in the outbox so it can be uploaded after credentials and the server are configured.
+- The current editable state key is `acc-ops.v1`. On first native startup, if it is absent from SQLite, the app reads the old `activity-command-center` IndexedDB store and then the old localStorage fallback when that storage is accessible in the same WebView origin. It writes the value to SQLite, reads it back to verify, and leaves the old copy untouched. The migrated state is placed in the outbox so it can be uploaded after credentials and the server are configured.
+- Browser storage is origin-isolated. If the old dashboard was used on a different hosted website origin, Android cannot read that website's IndexedDB automatically. Settings therefore includes a JSON paste/import action: copy the old app's `localEdits` JSON and merge it into the new app. The importer validates operation types and deduplicates by operation type, record ID, and timestamp; it never clears existing edits.
 - Each edit writes the local value, increments the local document revision, and appends an outbox mutation in one explicit SQLite transaction. The outbox survives app close/restart and offline periods.
 - Browser preview continues to use IndexedDB with localStorage fallback; it does not pretend to be native SQLite.
 - SQLite currently uses the plugin's non-encrypted database mode. Do not store highly sensitive material in the data document until an encryption/key lifecycle decision is implemented. The sync bearer token is separate and uses the Android Keystore-backed secure-storage plugin.
@@ -50,7 +51,7 @@ GitHub Actions now installs dependencies, runs typecheck/Vite build, generates t
 ## Remaining verification and product work
 
 - Run the new CI workflow to completion and fix any TypeScript/Gradle issues it exposes.
-- Install the APK on a physical Android device and test first-launch migration, migration verification, force-stop/restart persistence, airplane-mode edits, reconnection, duplicate delivery, remote updates, and simultaneous edits.
+- Install the APK on a physical Android device and test first-launch migration, migration verification, JSON import from a different browser origin, force-stop/restart persistence, airplane-mode edits, reconnection, duplicate delivery, remote updates, and simultaneous edits.
 - Provision D1/Worker and configure the endpoint/token in Settings.
 - Add an interactive conflict review/merge workflow and tests for conflict recovery.
 - Add explicit backup/restore for the SQLite database and outbox.
