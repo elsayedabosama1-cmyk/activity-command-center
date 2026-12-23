@@ -9,7 +9,9 @@ let nativeDbPromise: Promise<SQLiteDBConnection> | null = null;
 let writeChain: Promise<unknown> = Promise.resolve();
 
 function serializeWrite<T>(task: () => Promise<T>): Promise<T> {
-  return serializeWrite(task);
+  const next = writeChain.then(task, task);
+  writeChain = next.catch(() => undefined);
+  return next;
 }
 
 export type QueuedMutation = {
