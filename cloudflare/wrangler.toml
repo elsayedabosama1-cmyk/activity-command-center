@@ -3,7 +3,7 @@ main = "src/index.ts"
 compatibility_date = "2026-12-23"
 
 [vars]
-APP_ORIGIN = "https://REPLACE-WITH-YOUR-APP-ORIGIN"
+APP_ORIGIN = "https://localhost" # Capacitor Android WebView origin; add other trusted origins as needed
 
 [[d1_databases]]
 binding = "DB"
