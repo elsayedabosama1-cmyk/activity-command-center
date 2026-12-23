@@ -76,8 +76,8 @@ async function openNativeDb(): Promise<SQLiteDBConnection> {
   return nativeDbPromise;
 }
 
-function run(db: SQLiteDBConnection, sql: string, values: (string | number | null)[] = []) {
-  return db.run(sql, values as never);
+function run(db: SQLiteDBConnection, sql: string, values: (string | number | null)[] = [], transaction = true) {
+  return db.run(sql, values as never, transaction);
 }
 function query(db: SQLiteDBConnection, sql: string, values: (string | number | null)[] = []) {
   return db.query(sql, values as never);
@@ -116,19 +116,19 @@ async function readLegacyValue<T>(key: string): Promise<T | null> {
 async function saveNativeValue(db: SQLiteDBConnection, key: string, value: unknown, enqueue: boolean): Promise<void> {
   const encoded = JSON.stringify(value);
   const now = new Date().toISOString();
-  await db.execute('BEGIN IMMEDIATE;');
+  await db.beginTransaction();
   try {
-    await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [key, encoded, now]);
+    await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [key, encoded, now], false);
     if (enqueue && key === OPS_KEY) {
       const current = await query(db, 'SELECT revision FROM sync_documents WHERE id = ?', [key]);
       const baseRevision = Number(current.values?.[0]?.revision ?? 0);
       const nextRevision = baseRevision + 1;
-      await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at', [key, encoded, nextRevision, now]);
-      await run(db, 'INSERT INTO sync_outbox(mutation_id,document_id,base_revision,payload,created_at) VALUES(?,?,?,?,?)', [newId(), key, baseRevision, encoded, now]);
+      await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at', [key, encoded, nextRevision, now], false);
+      await run(db, 'INSERT INTO sync_outbox(mutation_id,document_id,base_revision,payload,created_at) VALUES(?,?,?,?,?)', [newId(), key, baseRevision, encoded, now], false);
     }
-    await db.execute('COMMIT;');
+    await db.commitTransaction();
   } catch (error) {
-    await db.execute('ROLLBACK;').catch(() => undefined);
+    await db.rollbackTransaction().catch(() => undefined);
     throw error;
   }
 }
@@ -227,27 +227,27 @@ export async function saveSyncCursor(cursor: number): Promise<void> {
 
 export async function markMutationApplied(item: QueuedMutation, revision: number): Promise<void> {
   const db = await openNativeDb();
-  await db.execute('BEGIN IMMEDIATE;');
+  await db.beginTransaction();
   try {
-    await run(db, 'DELETE FROM sync_outbox WHERE id = ?', [item.id]);
-    await run(db, 'UPDATE sync_documents SET revision = ? WHERE id = ?', [revision, item.document_id]);
-    await db.execute('COMMIT;');
+    await run(db, 'DELETE FROM sync_outbox WHERE id = ?', [item.id], false);
+    await run(db, 'UPDATE sync_documents SET revision = ? WHERE id = ?', [revision, item.document_id], false);
+    await db.commitTransaction();
   } catch (error) {
-    await db.execute('ROLLBACK;').catch(() => undefined);
+    await db.rollbackTransaction().catch(() => undefined);
     throw error;
   }
 }
 
 export async function preserveConflict(item: QueuedMutation, serverPayload: string | null): Promise<void> {
   const db = await openNativeDb();
-  await db.execute('BEGIN IMMEDIATE;');
+  await db.beginTransaction();
   try {
     await run(db, 'INSERT INTO sync_conflicts(mutation_id,document_id,local_payload,server_payload,created_at) VALUES(?,?,?,?,?)',
-      [item.mutation_id, item.document_id, item.payload, serverPayload, new Date().toISOString()]);
-    await run(db, 'DELETE FROM sync_outbox WHERE id = ?', [item.id]);
-    await db.execute('COMMIT;');
+      [item.mutation_id, item.document_id, item.payload, serverPayload, new Date().toISOString()], false);
+    await run(db, 'DELETE FROM sync_outbox WHERE id = ?', [item.id], false);
+    await db.commitTransaction();
   } catch (error) {
-    await db.execute('ROLLBACK;').catch(() => undefined);
+    await db.rollbackTransaction().catch(() => undefined);
     throw error;
   }
 }
@@ -258,15 +258,15 @@ export async function applyRemoteDocument(id: string, payload: string, revision:
   const conflicts = await query(db, 'SELECT id FROM sync_conflicts WHERE document_id = ? AND resolved_at IS NULL LIMIT 1', [id]);
   const current = await query(db, 'SELECT revision FROM sync_documents WHERE id = ?', [id]);
   if (pending.values?.length || conflicts.values?.length || Number(current.values?.[0]?.revision ?? 0) > revision) return false;
-  await db.execute('BEGIN IMMEDIATE;');
+  await db.beginTransaction();
   try {
-    await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [id, payload, new Date().toISOString()]);
-    await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at WHERE excluded.revision >= sync_documents.revision', [id, payload, revision, new Date().toISOString()]);
-    await db.execute('COMMIT;');
+    await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [id, payload, new Date().toISOString()], false);
+    await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at WHERE excluded.revision >= sync_documents.revision', [id, payload, revision, new Date().toISOString()], false);
+    await db.commitTransaction();
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('acc-local-state-updated', { detail: { key: id, payload } }));
     return true;
   } catch (error) {
-    await db.execute('ROLLBACK;').catch(() => undefined);
+    await db.rollbackTransaction().catch(() => undefined);
     throw error;
   }
 }
