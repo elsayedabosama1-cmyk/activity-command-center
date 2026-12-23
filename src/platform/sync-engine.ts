@@ -40,7 +40,11 @@ async function performSync(): Promise<SyncReport> {
   const pulled = await client.pullAll({ afterSeq: await getSyncCursor() });
   let appliedPulls = 0;
   for (const remote of pulled.documents) {
-    if (await applyRemoteDocument(remote.id, remote.payload, remote.revision)) appliedPulls++;
+    // The server stores tombstones as JSON `null`. The app's single operations
+    // document is an array, so a remote delete must become an empty array rather
+    // than writing JavaScript null into state and crashing the dashboard.
+    const payload = remote.deleted_at && remote.id === 'acc-ops.v1' ? '[]' : remote.payload;
+    if (await applyRemoteDocument(remote.id, payload, remote.revision)) appliedPulls++;
   }
   await saveSyncCursor(pulled.cursor.afterSeq);
 
@@ -65,12 +69,12 @@ async function performSync(): Promise<SyncReport> {
     for (let i = 0; i < results.length; i++) {
       const result = results[i];
       const item = sendable[i];
-      if (result.status === 'applied' || result.status === 'duplicate') {
-        await markMutationApplied(item, result.revision);
-        pushed++;
-      } else {
+      if (result.status === 'conflict') {
         await preserveConflict(item, result.server ? result.server.payload : null);
         blocked.add(item.document_id);
+      } else {
+        await markMutationApplied(item, result.revision);
+        pushed++;
       }
     }
     if (page === 999) throw new Error('Sync outbox exceeded the 1000-batch safety limit');

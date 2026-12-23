@@ -38,7 +38,7 @@ async function openNativeDb(): Promise<SQLiteDBConnection> {
         ? await sqlite.retrieveConnection(DB_NAME, false)
         : await sqlite.createConnection(DB_NAME, false, 'no-encryption', 1, false);
       await db.open();
-      await db.execute('PRAGMA journal_mode = WAL;');
+      await db.query('PRAGMA journal_mode = WAL;');
       await db.execute('PRAGMA foreign_keys = ON;');
       await db.execute(`CREATE TABLE IF NOT EXISTS app_kv (
         key TEXT PRIMARY KEY NOT NULL,
@@ -49,6 +49,7 @@ async function openNativeDb(): Promise<SQLiteDBConnection> {
         id TEXT PRIMARY KEY NOT NULL,
         payload TEXT NOT NULL,
         revision INTEGER NOT NULL DEFAULT 0,
+        confirmed_revision INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL
       );`);
       await db.execute(`CREATE TABLE IF NOT EXISTS sync_outbox (
@@ -59,6 +60,16 @@ async function openNativeDb(): Promise<SQLiteDBConnection> {
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL
       );`);
+      const documentColumns = await db.query('PRAGMA table_info(sync_documents)');
+      if (!(documentColumns.values ?? []).some((column: any) => column.name === 'confirmed_revision')) {
+        await db.execute('ALTER TABLE sync_documents ADD COLUMN confirmed_revision INTEGER NOT NULL DEFAULT 0;');
+        // Older builds stored the optimistic local revision in revision. Reconstruct
+        // the last server-confirmed revision from the still-pending outbox count.
+        await db.execute(`UPDATE sync_documents
+          SET confirmed_revision = MAX(0, revision - (
+            SELECT COUNT(*) FROM sync_outbox WHERE sync_outbox.document_id = sync_documents.id
+          ));`);
+      }
       await db.execute('CREATE INDEX IF NOT EXISTS idx_sync_outbox_document ON sync_outbox(document_id, id);');
       await db.execute(`CREATE TABLE IF NOT EXISTS sync_state (
         key TEXT PRIMARY KEY NOT NULL,
@@ -126,15 +137,18 @@ async function saveNativeValue(db: SQLiteDBConnection, key: string, value: unkno
   try {
     await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [key, encoded, now], false);
     if (enqueue && key === OPS_KEY) {
-      const current = await query(db, 'SELECT revision FROM sync_documents WHERE id = ?', [key]);
+      const current = await query(db, 'SELECT confirmed_revision FROM sync_documents WHERE id = ?', [key]);
       const pending = await query(db, 'SELECT COUNT(*) AS count FROM sync_outbox WHERE document_id = ?', [key]);
-      // Each queued mutation is applied sequentially by the server. Reserve a
-      // distinct base revision for every local edit, even while offline.
-      const confirmedRevision = Number(current.values?.[0]?.revision ?? 0);
+      // The confirmed revision advances only after a server acknowledgement.
+      // Pending mutations reserve the following sequential server revisions.
+      const confirmedRevision = Number(current.values?.[0]?.confirmed_revision ?? 0);
       const pendingCount = Number(pending.values?.[0]?.count ?? 0);
       const baseRevision = confirmedRevision + pendingCount;
       const nextRevision = baseRevision + 1;
-      await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at', [key, encoded, nextRevision, now], false);
+      await run(db, `INSERT INTO sync_documents(id,payload,revision,confirmed_revision,updated_at)
+        VALUES(?,?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at`,
+        [key, encoded, nextRevision, confirmedRevision, now], false);
       await run(db, 'INSERT INTO sync_outbox(mutation_id,document_id,base_revision,payload,created_at) VALUES(?,?,?,?,?)', [newId(), key, baseRevision, encoded, now], false);
     }
     await db.commitTransaction();
@@ -244,7 +258,7 @@ export function markMutationApplied(item: QueuedMutation, revision: number): Pro
     await db.beginTransaction();
     try {
       await run(db, 'DELETE FROM sync_outbox WHERE id = ?', [item.id], false);
-      await run(db, 'UPDATE sync_documents SET revision = MAX(revision, ?) WHERE id = ?', [revision, item.document_id], false);
+      await run(db, 'UPDATE sync_documents SET confirmed_revision = MAX(confirmed_revision, ?), revision = MAX(revision, ?) WHERE id = ?', [revision, revision, item.document_id], false);
       await db.commitTransaction();
     } catch (error) {
       await db.rollbackTransaction().catch(() => undefined);
@@ -279,7 +293,11 @@ export function applyRemoteDocument(id: string, payload: string, revision: numbe
     await db.beginTransaction();
     try {
       await run(db, 'INSERT INTO app_kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at', [id, payload, new Date().toISOString()], false);
-      await run(db, 'INSERT INTO sync_documents(id,payload,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,updated_at=excluded.updated_at WHERE excluded.revision >= sync_documents.revision', [id, payload, revision, new Date().toISOString()], false);
+      await run(db, `INSERT INTO sync_documents(id,payload,revision,confirmed_revision,updated_at) VALUES(?,?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=excluded.revision,
+        confirmed_revision=excluded.confirmed_revision,updated_at=excluded.updated_at
+        WHERE excluded.revision >= sync_documents.revision`,
+        [id, payload, revision, revision, new Date().toISOString()], false);
       await db.commitTransaction();
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('acc-local-state-updated', { detail: { key: id, payload } }));
       return true;
