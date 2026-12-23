@@ -24,7 +24,6 @@ export function useLocalState<T>(
       .catch((reason: unknown) => {
         if (active) {
           setError(reason instanceof Error ? reason.message : 'Local database read failed');
-          setReady(true);
         }
       });
     const onRemoteUpdate = (event: Event) => {
