@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocalValue, setLocalValue } from './local-db';
 
 export function useLocalState<T>(
@@ -6,6 +6,7 @@ export function useLocalState<T>(
   initial: T,
 ): [T, (next: T | ((current: T) => T)) => void, { ready: boolean; error: string | null }] {
   const [value, setValue] = useState<T>(initial);
+  const valueRef = useRef<T>(initial);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,6 +15,7 @@ export function useLocalState<T>(
     getLocalValue<T>(key, initial)
       .then((stored) => {
         if (active) {
+          valueRef.current = stored;
           setValue(stored);
           setReady(true);
           setError(null);
@@ -28,8 +30,14 @@ export function useLocalState<T>(
     const onRemoteUpdate = (event: Event) => {
       const detail = (event as CustomEvent<{ key: string; payload: string }>).detail;
       if (!detail || detail.key !== key) return;
-      try { setValue(JSON.parse(detail.payload) as T); setError(null); }
-      catch { setError('تعذر قراءة تحديث وصل من جهاز آخر'); }
+      try {
+        const remote = JSON.parse(detail.payload) as T;
+        valueRef.current = remote;
+        setValue(remote);
+        setError(null);
+      } catch {
+        setError('تعذر قراءة تحديث وصل من جهاز آخر');
+      }
     };
     window.addEventListener('acc-local-state-updated', onRemoteUpdate);
     return () => {
@@ -39,12 +47,13 @@ export function useLocalState<T>(
   }, [key]);
 
   const update = useCallback((next: T | ((current: T) => T)) => {
-    setValue((current) => {
-      const resolved = typeof next === 'function' ? (next as (current: T) => T)(current) : next;
-      void setLocalValue(key, resolved).then(() => setError(null)).catch((reason: unknown) => {
-        setError(reason instanceof Error ? reason.message : 'Local database write failed');
-      });
-      return resolved;
+    const resolved = typeof next === 'function'
+      ? (next as (current: T) => T)(valueRef.current)
+      : next;
+    valueRef.current = resolved;
+    setValue(resolved);
+    void setLocalValue(key, resolved).then(() => setError(null)).catch((reason: unknown) => {
+      setError(reason instanceof Error ? reason.message : 'Local database write failed');
     });
   }, [key]);
 
