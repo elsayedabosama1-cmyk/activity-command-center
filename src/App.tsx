@@ -474,7 +474,7 @@ function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSyn
                 throw new Error('الملف لا يحتوي على قائمة تعديلات صالحة');
             }
             const known = new Set(ops.map((op: any) => [op.t, op.id, op.at].join('|')));
-            const additions = incoming.filter((op: any) => !known.has([op.t, op.id, op.at].join('|')));
+            const additions = incoming.filter((op: any) => { const key = [op.t, op.id, op.at].join('|'); if (known.has(key)) return false; known.add(key); return true; });
             if (!additions.length) {
                 setImportMessage('كل التعديلات المستوردة موجودة بالفعل؛ لم يتكرر أي سجل.');
                 return;
