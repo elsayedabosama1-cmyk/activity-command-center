@@ -40,7 +40,11 @@ async function performSync(): Promise<SyncReport> {
   const pulled = await client.pullAll({ afterSeq: await getSyncCursor() });
   let appliedPulls = 0;
   for (const remote of pulled.documents) {
-    if (await applyRemoteDocument(remote.id, remote.payload, remote.revision)) appliedPulls++;
+    // The server stores tombstones as JSON `null`. The app's single operations
+    // document is an array, so a remote delete must become an empty array rather
+    // than writing JavaScript null into state and crashing the dashboard.
+    const payload = remote.deleted_at && remote.id === 'acc-ops.v1' ? '[]' : remote.payload;
+    if (await applyRemoteDocument(remote.id, payload, remote.revision)) appliedPulls++;
   }
   await saveSyncCursor(pulled.cursor.afterSeq);
 
