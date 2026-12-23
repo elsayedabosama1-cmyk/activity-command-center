@@ -45,12 +45,21 @@ export function App() {
     const [q, setQ] = useState('');
     const [syncMsg, setSyncMsg] = useState('');
     const [syncReport, setSyncReport] = useState<any>(null);
+    const retryTimer = useRef<number | null>(null);
+    const retryCount = useRef(0);
     const runCloudSync = async () => {
         try {
             const report = await syncOnce();
             setSyncReport(report);
+            if (report.status === 'synced' || report.status === 'not-configured') retryCount.current = 0;
         } catch (reason) {
             setSyncReport({ status: 'failed', message: reason instanceof Error ? reason.message : 'تعذرت المزامنة' });
+            if (navigator.onLine && retryCount.current < 6) {
+                const delay = Math.min(60000, 2000 * (2 ** retryCount.current));
+                retryCount.current += 1;
+                if (retryTimer.current !== null) window.clearTimeout(retryTimer.current);
+                retryTimer.current = window.setTimeout(() => { void runCloudSync(); }, delay);
+            }
         }
     };
     const d = useMemo(() => applyOps(ops), [ops, syncedAt]);
@@ -65,7 +74,7 @@ export function App() {
         const timer = window.setTimeout(() => { void runCloudSync(); }, 900);
         const onOnline = () => { void runCloudSync(); };
         window.addEventListener('online', onOnline);
-        return () => { window.clearTimeout(timer); window.removeEventListener('online', onOnline); };
+        return () => { window.clearTimeout(timer); if (retryTimer.current !== null) window.clearTimeout(retryTimer.current); window.removeEventListener('online', onOnline); };
     }, [saved.ready, ops]);
     const sync = () => { const t = new Date(); setNow(t); setSyncedAt(t); setSyncMsg('أُعيد حساب كل شيء من البيانات المضمنة في هذه النسخة'); setTimeout(() => setSyncMsg(''), 4000); };
     const push = (o: Op) => setOps([...(ops || []), o]);
