@@ -69,7 +69,8 @@ async function performSync(): Promise<SyncReport> {
         await markMutationApplied(item, result.revision);
         pushed++;
       } else {
-        await preserveConflict(item, result.server ? result.server.payload : null);
+        const server = result.status === 'conflict' ? result.server : null;
+        await preserveConflict(item, server ? server.payload : null);
         blocked.add(item.document_id);
       }
     }
