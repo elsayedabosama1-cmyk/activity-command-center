@@ -1,7 +1,14 @@
+import { assertAllowedOwner, GoogleAuthError, verifyGoogleIdToken } from "./google-id-token";
+
 export interface Env {
   DB: D1Database;
-  SYNC_TOKEN: string;
+  /** الرمز القديم — يبقى مقبولًا حتى تُهاجر النسخ المثبتة، ثم يُشال. */
+  SYNC_TOKEN?: string;
   APP_ORIGIN: string;
+  /** عميل الويب لتسجيل الدخول بجوجل (aud المقبول). */
+  GOOGLE_CLIENT_ID?: string;
+  /** بريد المالك المسموح له بالدخول (مفصول بفواصل). */
+  OWNER_EMAIL?: string;
 }
 
 type Mutation = {
@@ -29,13 +36,78 @@ function cors(request: Request, env: Env): Headers {
   return headers;
 }
 
-function authorized(request: Request, env: Env): boolean {
+function bearer(request: Request): string {
   const supplied = request.headers.get("Authorization") ?? "";
-  const expected = `Bearer ${env.SYNC_TOKEN}`;
-  if (!env.SYNC_TOKEN || supplied.length !== expected.length) return false;
+  return supplied.startsWith("Bearer ") ? supplied.slice(7) : "";
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
   let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let raw = "";
+  for (const b of bytes) raw += String.fromCharCode(b);
+  return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** يقبل جلسة جوجل صالحة، أو الرمز القديم أثناء الهجرة. */
+async function authorized(request: Request, env: Env): Promise<boolean> {
+  const token = bearer(request);
+  if (!token) return false;
+  const row = await env.DB.prepare(
+    "SELECT token_hash FROM sessions WHERE token_hash = ? AND revoked = 0 AND expires_at > ?"
+  ).bind(await sha256Hex(token), new Date().toISOString()).first<{ token_hash: string }>();
+  if (row) return true;
+  const legacy = env.SYNC_TOKEN;
+  return Boolean(legacy) && constantTimeEqual(token, legacy as string);
+}
+
+/** الدخول بحساب Google: توكن GIS + nonce، ثم جلسة خاصة بهذا الوركر. */
+async function googleSignIn(request: Request, env: Env, headers: Headers): Promise<Response> {
+  const clientId = env.GOOGLE_CLIENT_ID ?? "";
+  if (!clientId) return json({ error: "google_disabled" }, 503, headers);
+  let body: { credential?: string; nonce?: string };
+  try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400, headers); }
+  const credential = String(body.credential ?? "");
+  const nonce = String(body.nonce ?? "");
+  if (!credential || nonce.length < 16) return json({ error: "invalid_request" }, 400, headers);
+
+  let identity;
+  try {
+    identity = await verifyGoogleIdToken(credential, { clientId });
+  } catch (error) {
+    const code = error instanceof GoogleAuthError ? error.code : "google_token_invalid";
+    return json({ error: code }, error instanceof GoogleAuthError ? error.status : 401, headers);
+  }
+  if (!identity.nonce || identity.nonce !== nonce) return json({ error: "nonce_mismatch" }, 401, headers);
+  try {
+    assertAllowedOwner(identity, env.OWNER_EMAIL);
+  } catch {
+    return json({ error: "email_not_allowed" }, 403, headers);
+  }
+
+  const now = new Date();
+  const nonceHash = await sha256Hex(nonce);
+  const fresh = await env.DB.prepare(
+    "INSERT OR IGNORE INTO used_nonces (nonce_hash, expires_at) VALUES (?, ?)"
+  ).bind(nonceHash, new Date(now.getTime() + 10 * 60 * 1000).toISOString()).run();
+  if (fresh.meta && fresh.meta.changes === 0) return json({ error: "nonce_reused" }, 401, headers);
+
+  const token = randomToken();
+  const expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(await sha256Hex(token), identity.email, now.toISOString(), expiresAt).run();
+  return json({ token, email: identity.email, expiresAt }, 200, headers);
 }
 
 function validMutation(value: unknown): value is Mutation {
@@ -103,8 +175,12 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ ok: true, service: "activity-command-center-sync" }, 200, headers);
     }
+    if (url.pathname === "/auth/google" && request.method === "POST") {
+      if (!headers.has("Access-Control-Allow-Origin")) return json({ error: "origin_not_allowed" }, 403, headers);
+      return googleSignIn(request, env, headers);
+    }
     if (url.pathname !== "/v1/sync") return json({ error: "not_found" }, 404, headers);
-    if (!authorized(request, env)) return json({ error: "unauthorized" }, 401, headers);
+    if (!(await authorized(request, env))) return json({ error: "unauthorized" }, 401, headers);
 
     if (request.method === "GET") {
       const rawCursor = url.searchParams.get("afterSeq") ?? "0";
