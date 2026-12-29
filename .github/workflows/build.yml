@@ -33,12 +33,12 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Set app version (versionName 1.2.0 / versionCode 3)
+      - name: Set app version (versionName 1.2.1 / versionCode 4)
         run: |
           set -euo pipefail
           F=android/app/build.gradle
-          sed -i 's/versionCode [0-9]\+/versionCode 3/' "$F"
-          sed -i 's/versionName "[^"]*"/versionName "1.2.0"/' "$F"
+          sed -i 's/versionCode [0-9]\+/versionCode 4/' "$F"
+          sed -i 's/versionName "[^"]*"/versionName "1.2.1"/' "$F"
           grep -E 'versionCode|versionName' "$F"
 
       - name: Sync native plugins
@@ -84,9 +84,9 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/cc.jks" --ks-key-alias "${KEY_ALIAS:-commandcenter}" \
             --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            --out out/command-center-1.2.0-vc3.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --print-certs --verbose out/command-center-1.2.0-vc3.apk
-          sha256sum out/command-center-1.2.0-vc3.apk
+            --out out/command-center-1.2.1-vc4.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs --verbose out/command-center-1.2.1-vc4.apk
+          sha256sum out/command-center-1.2.1-vc4.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk out/command-center-debug.apk || true
           ls -l out
 
@@ -106,14 +106,14 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/command-center-1.2.0-vc3.apk --clobber
+            gh release upload "$TAG" out/command-center-1.2.1-vc4.apk --clobber
           else
-            gh release create "$TAG" out/command-center-1.2.0-vc3.apk \
+            gh release create "$TAG" out/command-center-1.2.1-vc4.apk \
               --title "مركز القيادة الإعلامي $TAG" --generate-notes
           fi
           for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
             case "$a" in
-              command-center-1.2.0-vc3.apk) ;;
+              command-center-1.2.1-vc4.apk) ;;
               *) gh release delete-asset "$TAG" "$a" -y ;;
             esac
           done
