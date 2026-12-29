@@ -97,7 +97,12 @@ export async function verifyGoogleIdToken(idToken: string, opts: VerifyOptions):
   if (!key) throw new GoogleAuthError('google_token_invalid', 'مفتاح توقيع Google غير معروف');
 
   const signed = new TextEncoder().encode(`${headerPart}.${payloadPart}`);
-  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(signaturePart), signed);
+  const valid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    b64urlToBytes(signaturePart) as unknown as BufferSource,
+    signed as unknown as BufferSource,
+  );
   if (!valid) throw new GoogleAuthError('google_token_invalid', 'توقيع رمز الدخول غير صحيح');
 
   const claims = decodeJson<{
