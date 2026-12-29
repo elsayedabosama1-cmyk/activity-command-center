@@ -38,8 +38,22 @@ async function openNativeDb(): Promise<SQLiteDBConnection> {
         ? await sqlite.retrieveConnection(DB_NAME, false)
         : await sqlite.createConnection(DB_NAME, false, 'no-encryption', 1, false);
       await db.open();
-      await db.execute('PRAGMA journal_mode = WAL;');
-      await db.execute('PRAGMA foreign_keys = ON;');
+      // WAL must be switched outside a transaction: the SQLite plugin wraps execute() in one by
+      // default, and SQLite refuses to change the journal mode from inside it. If WAL is not
+      // available (older device, read-only media), keep the default rollback journal instead of
+      // failing the whole load.
+      try {
+        await db.execute('PRAGMA journal_mode = WAL;', false);
+      } catch (error) {
+        console.warn('WAL unavailable, keeping the default journal mode', error);
+        try {
+          await db.execute('PRAGMA journal_mode = DELETE;', false);
+        } catch (fallbackError) {
+          console.warn('Could not set the journal mode, using the SQLite default', fallbackError);
+        }
+      }
+      // PRAGMA foreign_keys is a no-op inside a transaction, so it runs outside one too.
+      await db.execute('PRAGMA foreign_keys = ON;', false);
       await db.execute(`CREATE TABLE IF NOT EXISTS app_kv (
         key TEXT PRIMARY KEY NOT NULL,
         value TEXT NOT NULL,
