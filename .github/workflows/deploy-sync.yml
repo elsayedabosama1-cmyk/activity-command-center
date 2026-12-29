@@ -1,0 +1,56 @@
+name: deploy-sync
+
+# ينشر وركر المزامنة على Cloudflare بعد كل دفع على main يلمس cloudflare/.
+# الأسرار المطلوبة في المستودع: CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID.
+# معرّف قاعدة D1 لازم يكون متظبّط في cloudflare/wrangler.toml (database_id) قبل أول تشغيل.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/**'
+      - '.github/workflows/deploy-sync.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-sync
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refuse to deploy with a placeholder database id
+        run: |
+          set -euo pipefail
+          if grep -q 'REPLACE-WITH-D1-DATABASE-ID' cloudflare/wrangler.toml; then
+            echo "::error::database_id في cloudflare/wrangler.toml لسه placeholder — حطّ معرّف D1 الحقيقي الأول."
+            exit 1
+          fi
+      - name: Install
+        working-directory: cloudflare
+        run: npm install --no-audit --no-fund
+      - name: Typecheck
+        working-directory: cloudflare
+        run: npm run typecheck
+      - name: Apply D1 migrations
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler@4 d1 migrations apply activity-command-center --remote
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare
+          command: deploy
+          wranglerVersion: '4'
