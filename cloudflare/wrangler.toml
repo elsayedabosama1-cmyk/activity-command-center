@@ -10,5 +10,5 @@ APP_ORIGIN = "https://localhost" # Capacitor Android WebView origin; add other t
 [[d1_databases]]
 binding = "DB"
 database_name = "activity-command-center"
-database_id = "REPLACE-WITH-D1-DATABASE-ID"
+database_id = "b2f31055-8242-48cf-b0d4-90d99d6a4413"
 migrations_dir = "migrations"
