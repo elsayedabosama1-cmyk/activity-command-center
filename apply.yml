@@ -1,0 +1,27 @@
+name: apply-patch
+# مؤقت: بيفك حزمة التصحيح على main ويمسح نفسه.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unpack onto main
+        run: |
+          set -euo pipefail
+          git config user.name "acc-bot"
+          git config user.email "actions@users.noreply.github.com"
+          tar -xzf cc.tar.gz -C .
+          rm -f cc.tar.gz .github/workflows/apply.yml
+          git add -A
+          git status --short
+          git commit -m "design: تصحيح التباين والحدود والحالات (1.2.0)"
+          git push origin HEAD:main
