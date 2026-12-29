@@ -1,0 +1,124 @@
+/* ============================================================
+   نظام التصميم الموحّد v1.0 — مركز القيادة
+   الهوية: #22D3EE · الثانوي: #8B5CF6 (الماجنتا اتشالت)
+   المصدر الوحيد للتوكنز. ممنوع لون أو حجم خط مكتوب بالإيد في style.css.
+   ============================================================ */
+
+@font-face{font-family:'Cairo';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/cairo-arabic.woff2') format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/cairo-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/cairo-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+
+:root {
+  /* ---------- الهوية ---------- */
+  --brand: #22d3ee;
+  --brand-strong: #16b8d0;
+  --brand-soft: rgba(34, 211, 238, 0.12);
+  --brand-2: #8b5cf6;
+  --on-brand: #04121c;
+
+  /* ---------- الحياد (داكن — التطبيق داكن بس) ---------- */
+  --bg: #08090b;
+  --surface: #14161a;
+  --surface-2: #1c1f25;
+  --border: #2a2f38;
+  --border-strong: #3a4048;
+  --text: #f2eee4;
+  --text-dim: #b9b3a6;
+  --text-muted: #918c81;
+  --text-inverse: #0b0c0e;
+  --field: #1c1f25;
+
+  /* ---------- الحالات ---------- */
+  --success: #3ecf9a; --success-soft: rgba(62, 207, 154, 0.18);
+  --warning: #e5a13a; --warning-soft: rgba(229, 161, 58, 0.18);
+  --danger: #e0603f;  --danger-soft: rgba(224, 96, 63, 0.18);
+  --info: #7aa2ff;    --info-soft: rgba(122, 162, 255, 0.18);
+
+  /* ---------- الخطوط ---------- */
+  --font-ar: 'Cairo', 'IBM Plex Sans Arabic', Tahoma, system-ui, sans-serif;
+  --font-data: ui-monospace, SFMono-Regular, Menlo, monospace; /* بيانات JSON/LTR بس */
+  --fs-display: 32px; --fs-h1: 26px; --fs-h2: 21px; --fs-h3: 18px;
+  --fs-body: 16px; --fs-sm: 14px; --fs-xs: 12px;
+  --lh-display: 1.25; --lh-h1: 1.3; --lh-h2: 1.35; --lh-h3: 1.4;
+  --lh-body: 1.75; --lh-sm: 1.6; --lh-xs: 1.5;
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+
+  /* ---------- المسافات: مقياس 4px ---------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
+
+  /* ---------- الأنصاف ---------- */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-full: 999px;
+
+  /* ---------- الظلال ---------- */
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --sh-2: 0 4px 12px rgba(0, 0, 0, 0.10);
+  --sh-3: 0 12px 32px rgba(0, 0, 0, 0.16);
+
+  /* ---------- الحركة ---------- */
+  --t-fast: 120ms; --t-base: 200ms; --t-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ---------- أسماء محلية للخريطة اللي في style.css (تفادي التعارض مع --bg المحلي) ---------- */
+  --ds-bg: var(--bg);
+  --ds-surface: var(--surface);
+  --ds-surface-2: var(--surface-2);
+  --ds-border: var(--border);
+  --ds-border-strong: var(--border-strong);
+  --ds-text: var(--text);
+  --ds-text-dim: var(--text-dim);
+  --ds-text-muted: var(--text-muted);
+  --ds-field: var(--field);
+  --ds-brand: var(--brand);
+  --ds-brand-strong: var(--brand-strong);
+  --ds-brand-soft: var(--brand-soft);
+  --ds-brand-2: var(--brand-2);
+  --ds-on-brand: var(--on-brand);
+  --ds-success: var(--success);
+  --ds-success-soft: var(--success-soft);
+  --ds-warning: var(--warning);
+  --ds-warning-soft: var(--warning-soft);
+  --ds-danger: var(--danger);
+  --ds-danger-soft: var(--danger-soft);
+  --ds-info: var(--info);
+  --ds-info-soft: var(--info-soft);
+  --ds-font-ar: var(--font-ar);
+  --ds-font-data: var(--font-data);
+  --ds-fs-display: var(--fs-display);
+  --ds-fs-h1: var(--fs-h1);
+  --ds-fs-h2: var(--fs-h2);
+  --ds-fs-h3: var(--fs-h3);
+  --ds-fs-body: var(--fs-body);
+  --ds-fs-sm: var(--fs-sm);
+  --ds-fs-xs: var(--fs-xs);
+  --ds-r-sm: var(--r-sm);
+  --ds-r-md: var(--r-md);
+  --ds-r-lg: var(--r-lg);
+  --ds-r-xl: var(--r-xl);
+  --ds-r-full: var(--r-full);
+  --ds-sh-1: var(--sh-1);
+  --ds-sh-2: var(--sh-2);
+  --ds-sh-3: var(--sh-3);
+  --ds-t-fast: var(--t-fast);
+  --ds-t-base: var(--t-base);
+  --ds-ease: var(--ease);
+
+  color-scheme: dark;
+}
+
+html, body { margin: 0; min-height: 100%; background: var(--bg); }
+body { font-family: var(--font-ar); color: var(--text); }
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
