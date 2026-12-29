@@ -5,7 +5,11 @@ compatibility_date = "2026-12-23"
 [vars]
 # معرّف عميل Google العام (مش سر). البريد المسموح في OWNER_EMAIL كسر.
 GOOGLE_CLIENT_ID = "327407124260-39dv0k6esadl93966l962dhpj5472v6q.apps.googleusercontent.com"
-APP_ORIGIN = "https://localhost" # Capacitor Android WebView origin; add other trusted origins as needed
+# البريد الوحيد المسموح له بالدخول بحساب Google.
+OWNER_EMAIL = "elsayed.app.support@gmail.com"
+# أصل الواجهة المسموح لها بالدخول. الوركر يقارن قيمة واحدة حرفيًا،
+# فتُضبط على الموقع الحيّ؛ أصل Capacitor (https://localhost) يحتاج قيمة منفصلة لو رجع التطبيق.
+APP_ORIGIN = "https://media-command-center.elsayedabosama1.workers.dev"
 
 [[d1_databases]]
 binding = "DB"
