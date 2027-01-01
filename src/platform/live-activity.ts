@@ -1,0 +1,65 @@
+// نشاط المشاريع من مصادر حية فقط. مفيش تاريخ من السجل المحلي بيتقدم كأنه حالة حالية.
+// أي مشروع مالوش مصدر حي هنا، الواجهة بتشيل سطر «آخر نشاط» بتاعه بدل ما تعرض تاريخ قديم.
+const GH = 'https://api.github.com/repos/';
+const NEWS_URL = 'https://elsayedabosama3.github.io/mirsad-news/data/news.json';
+
+export type ProjectActivity = { at: string; label: string; source: string; url: string };
+export type ActivityMap = Record<string, ProjectActivity>;
+
+type Rule = { projectId: string; label: string; source: string; url: string; fetch: () => Promise<string | null> };
+
+const iso = (v: unknown): string | null => {
+    const t = typeof v === 'number' ? v : Date.parse(String(v || ''));
+    return isFinite(t) ? new Date(t).toISOString() : null;
+};
+
+async function getJson(url: string): Promise<any> {
+    const r = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+}
+
+const ghPushed = (repo: string) => async () => {
+    const d = await getJson(GH + repo);
+    return iso(d?.pushed_at);
+};
+
+const newsLatest = async () => {
+    const d = await getJson(NEWS_URL);
+    const items = Array.isArray(d?.news) ? d.news : [];
+    let best: string | null = null;
+    for (const n of items) {
+        const t = iso(n?.at);
+        if (t && (!best || Date.parse(t) > Date.parse(best))) best = t;
+    }
+    return best;
+};
+
+// السجل: المشاريع اللي عندنا لها مصدر حي مؤكد النسبة. اللي مش هنا بيتشال سطره.
+export const ACTIVITY_RULES: Rule[] = [
+    { projectId: 'P01', label: 'آخر خبر منشور على مِرصد', source: 'mirsad-news/data/news.json', url: 'https://elsayedabosama3.github.io/mirsad-news/', fetch: newsLatest },
+    { projectId: 'P11', label: 'آخر تحديث على GitHub', source: 'activity-command-center', url: 'https://github.com/elsayedabosama1-cmyk/activity-command-center', fetch: ghPushed('elsayedabosama1-cmyk/activity-command-center') },
+];
+
+export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors: string[] }> {
+    const map: ActivityMap = {};
+    const errors: string[] = [];
+    await Promise.all(ACTIVITY_RULES.map(async (r) => {
+        try {
+            const at = await r.fetch();
+            if (at) map[r.projectId] = { at, label: r.label, source: r.source, url: r.url };
+            else errors.push('مصدر ' + r.projectId + ' رجع فاضي');
+        } catch (e) {
+            errors.push('مصدر ' + r.projectId + ': ' + (e instanceof Error ? e.message : 'فشل'));
+        }
+    }));
+    return { map, errors };
+}
+
+export const DATA_MAX_AGE_H = 24;
+export function isStale(isoDate?: string | null, now = new Date()): boolean {
+    if (!isoDate) return true;
+    const t = Date.parse(isoDate);
+    if (!isFinite(t)) return true;
+    return (now.getTime() - t) / 3600000 > DATA_MAX_AGE_H;
+}

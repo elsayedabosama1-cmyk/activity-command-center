@@ -9,6 +9,7 @@ import {
 } from './engine';
 import { MindMap } from './MindMap';
 import { fetchLive, readCache, timeShort, timeAgo, type LiveSnapshot } from './platform/live-feed';
+import { fetchProjectActivity, isStale, type ActivityMap } from './platform/live-activity';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
@@ -67,6 +68,8 @@ export function App() {
     const d = useMemo(() => applyOps(ops), [ops, syncedAt]);
     const k = useMemo(() => kpis(d, now), [d, now]);
     const ic = useMemo(() => integrity(d), [d]);
+    const [activity, setActivity] = useState<ActivityMap>({});
+    useEffect(() => { let live = true; fetchProjectActivity().then((r) => { if (live) setActivity(r.map); }).catch(() => {}); return () => { live = false; }; }, []);
     const insights = useMemo(() => intelligence(d, now), [d, now]);
     const hi = insights.filter((i) => i.sev === 'عالية').length;
     useEffect(() => { setLoading(true); const t = setTimeout(() => setLoading(false), 500); return () => clearTimeout(t); }, []);
@@ -111,7 +114,7 @@ export function App() {
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
                     {view === 'mediaops' && <MediaOperations />}
                     {view === 'newsintel' && <NewsIntelligence />}
-                    {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} />}
+                    {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} activity={activity} />}
                     {view === 'mindmap' && <MindMap d={d} now={now} open={open} />}
                     {view === 'tasks' && <Tasks d={d} now={now} open={open} push={push} nid={nid} ops={ops} />}
                     {view === 'videos' && <Videos d={d} open={open} push={push} />}
@@ -409,12 +412,16 @@ function Overview({ d, k, now, insights, open, go }: any) {
 }
 
 // ---------- Projects ----------
-function Projects({ d, now, proj, setProj, open, insights }: any) {
+function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
+    const staleData = isStale(d.generatedAt, now);
+    const liveLine = (id: string) => { const a = activity?.[id]; if (!a) return null; const st = isStale(a.at, now); return <small className={'cc-live-act' + (st ? ' old' : '')}>آخر نشاط: {fmtDate(a.at)} · {a.label}{st ? ' (المصدر نفسه مافيهوش نشاط أحدث)' : ''}</small>; };
     const p = d.projects.find((x: Rec) => x.id === proj);
     const card = (x: Rec) => { const s = projectStats(d, x, now); return <button type="button" key={x.id} className="cc-card cc-proj" onClick={() => setProj(x.id)}>
-        <div className="cc-row"><b>{x.name}</b><Badge s={x.status} /></div><div className="cc-prog"><i style={{ width: s.pct + '%' }} /></div><small>التقدم {s.pct}% (من المهام غير الملغاة)</small>
+        <div className="cc-row"><b>{x.name}</b><Badge s={x.status} /></div><div className="cc-prog"><i style={{ width: s.pct + '%' }} /></div>
         <div className="cc-mini"><span>الكل {s.total}</span><span>مكتمل {s.done}</span><span>مفتوح {s.open}</span><span>متأخر {s.overdue}</span></div>
-        <small>آخر نشاط: {s.last ? fmtDate(s.last) : 'لا نشاط مسجل'}</small><small>الخطوة التالية: {x.nextAction || 'غير محددة'}</small></button>; };
+        {liveLine(x.id)}
+        {!activity?.[x.id] && <small className="cc-note">آخر نشاط: مفيش مصدر حي مربوط بالمشروع ده</small>}
+        <small>التقدم {s.pct}% (من المهام غير الملغاة{staleData ? ' — محسوب من سجل ' + fmtDate(d.generatedAt) : ''})</small><small>الخطوة التالية: {x.nextAction || 'غير محددة'}</small></button>; };
     if (!p) { const sectors = ['الصفحات', 'الجروبات', 'المنتجات والمنصات', 'دعم ومشاريع مساندة']; const nEnt = d.projects.filter((x: Rec) => x.entity).length;
         return <div className="cc-grid"><p className="cc-note">المنظومة: {nEnt} كيانا رقميا في 3 قطاعات (تعريفك في 4 ديسمبر)، وتحتها مشاريع مساندة. اضغط أي كيان لتفتح مساحته: أداء، محتوى، مهام، تنبيهات، علاقات.</p>
             {sectors.map((sec) => { const ps = d.projects.filter((x: Rec) => (x.sector || 'دعم ومشاريع مساندة') === sec); return ps.length === 0 ? null : <Sec key={sec} title={`${sec} (${ps.length})`}><div className="cc-cards">{ps.map(card)}</div></Sec>; })}</div>; }
@@ -428,7 +435,7 @@ function Projects({ d, now, proj, setProj, open, insights }: any) {
         <div className="cc-row"><button type="button" className="cc-btn ghost" onClick={() => setProj(null)}>→ كل المشاريع</button></div>
         <Sec title={p.name} right={<Badge s={p.status} />}>
             <p>{p.description}</p>
-            <div className="cc-facts"><span>الفئة: {p.category}</span><span>الأولوية: {p.priority}</span><span>بدأ: {fmtDay(p.startDate)}</span><span>آخر نشاط: {s.last ? fmtDate(s.last) : 'لا نشاط'}</span><span>التقدم {s.pct}%</span></div>
+            <div className="cc-facts"><span>الفئة: {p.category}</span><span>الأولوية: {p.priority}</span><span>بدأ: {fmtDay(p.startDate)}</span>{activity?.[p.id] ? <span>آخر نشاط (حي): {fmtDate(activity[p.id].at)} — {activity[p.id].label}</span> : <span>آخر نشاط: مفيش مصدر حي مربوط</span>}<span>التقدم {s.pct}%{staleData ? ' (سجل ' + fmtDate(d.generatedAt) + ')' : ''}</span></div>
             <div className="cc-prog"><i style={{ width: s.pct + '%' }} /></div>
             <p><b>الخطوة التالية:</b> {p.nextAction || 'غير محددة'}</p>{p.notes && <p><b>ملاحظات:</b> {p.notes}</p>}
         </Sec>
