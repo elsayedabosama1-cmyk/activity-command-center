@@ -111,7 +111,7 @@
 .cc-hint{display:none}
 .ph .cc-nav{min-height:56px;font-size:var(--ds-fs-h3)}
 .ph .cc-bottom button{font-size:var(--ds-fs-sm);min-height:56px}.ph .cc-bottom span{font-size:var(--ds-fs-h2)}
-.ph .cc-kanban{grid-template-columns:repeat(6,88%)!important;scroll-snap-type:x mandatory}.ph .cc-col2{scroll-snap-align:center}
+.ph .cc-kanban{grid-template-columns:1fr!important;scroll-snap-type:none;padding:8px 0;overflow-x:visible}.ph .cc-col2{scroll-snap-align:none}
 .ph .cc-root{font-size:var(--ds-fs-h3)}.ph .cc-root,.ph .cc-main{width:100%}
 .ph .cc-kpis{scrollbar-width:none}.ph .cc-kpis::-webkit-scrollbar{display:none}.ph .cc-kpi-v{font-variant-numeric:tabular-nums}
 .ph .cc-decrow .cc-mv{flex-wrap:wrap;width:100%;display:flex;gap: 8px}.ph .cc-decrow .cc-primary{flex:1 1 100%;min-height:56px}
