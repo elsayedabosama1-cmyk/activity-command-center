@@ -307,8 +307,8 @@ function NewsIntelligence() {
                             <div className="cc-badges">
                                 <span className={'cc-badge' + ((t.source_count || 1) > 1 ? ' multi' : '')}>{t.source_count || 1} مصدر</span>
                                 <span className="cc-badge">{t.item_count || items.length || 1} منشور</span>
-                                {typeof t.trend_score === 'number' && <span className="cc-badge score">إشارة {t.trend_score}</span>}
-                                {conf !== null && <span className="cc-badge">ثقة {conf}%</span>}
+                                {typeof t.trend_score === 'number' && <span className="cc-badge score">إشارة {t.trend_score} · الرادار</span>}
+                                {conf !== null && <span className="cc-badge">ثقة {conf}% · الرادار</span>}
                                 {t.trend_state_label && <span className="cc-badge state">{t.trend_state_label}</span>}
                                 {t.sentiment_label && <span className="cc-badge">{t.sentiment_label}</span>}
                                 <span className="cc-badge time">{timeAgo(t.last_activity_at)}</span>
@@ -420,7 +420,7 @@ function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
         <div className="cc-row"><b>{x.name}</b><Badge s={x.status} /></div><div className="cc-prog"><i style={{ width: s.pct + '%' }} /></div>
         <div className="cc-mini"><span>الكل {s.total}</span><span>مكتمل {s.done}</span><span>مفتوح {s.open}</span><span>متأخر {s.overdue}</span></div>
         {liveLine(x.id)}
-        {!activity?.[x.id] && <small className="cc-note">آخر نشاط: مفيش مصدر حي مربوط بالمشروع ده</small>}
+        {!activity?.[x.id] && <small className="cc-noact">بدون مصدر حي</small>}
         <small>التقدم {s.pct}% (من المهام غير الملغاة{staleData ? ' — محسوب من سجل ' + fmtDate(d.generatedAt) : ''})</small><small>الخطوة التالية: {x.nextAction || 'غير محددة'}</small></button>; };
     if (!p) { const sectors = ['الصفحات', 'الجروبات', 'المنتجات والمنصات', 'دعم ومشاريع مساندة']; const nEnt = d.projects.filter((x: Rec) => x.entity).length;
         return <div className="cc-grid"><p className="cc-note">المنظومة: {nEnt} كيانا رقميا في 3 قطاعات (تعريفك في 4 ديسمبر)، وتحتها مشاريع مساندة. اضغط أي كيان لتفتح مساحته: أداء، محتوى، مهام، تنبيهات، علاقات.</p>
@@ -435,7 +435,7 @@ function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
         <div className="cc-row"><button type="button" className="cc-btn ghost" onClick={() => setProj(null)}>→ كل المشاريع</button></div>
         <Sec title={p.name} right={<Badge s={p.status} />}>
             <p>{p.description}</p>
-            <div className="cc-facts"><span>الفئة: {p.category}</span><span>الأولوية: {p.priority}</span><span>بدأ: {fmtDay(p.startDate)}</span>{activity?.[p.id] ? <span>آخر نشاط (حي): {fmtDate(activity[p.id].at)} — {activity[p.id].label}</span> : <span>آخر نشاط: مفيش مصدر حي مربوط</span>}<span>التقدم {s.pct}%{staleData ? ' (سجل ' + fmtDate(d.generatedAt) + ')' : ''}</span></div>
+            <div className="cc-facts"><span>الفئة: {p.category}</span><span>الأولوية: {p.priority}</span><span>بدأ: {fmtDay(p.startDate)}</span>{activity?.[p.id] ? <span>آخر نشاط (حي): {fmtDate(activity[p.id].at)} — {activity[p.id].label}</span> : <span className="cc-noact">آخر نشاط: بدون مصدر حي</span>}<span>التقدم {s.pct}%{staleData ? ' (سجل ' + fmtDate(d.generatedAt) + ')' : ''}</span></div>
             <div className="cc-prog"><i style={{ width: s.pct + '%' }} /></div>
             <p><b>الخطوة التالية:</b> {p.nextAction || 'غير محددة'}</p>{p.notes && <p><b>ملاحظات:</b> {p.notes}</p>}
         </Sec>
@@ -510,7 +510,7 @@ function Videos({ d, open, push }: any) {
     return <div className="cc-grid"><p className="cc-note">اسحب البطاقة إلى عمود آخر أو افتحها واختر المرحلة. التغيير يسجل حدثا طول ما الصفحة مفتوحة، ومش متحفظ على الجهاز: ابعته لي في نفس الجلسة قبل ما تقفل الصفحة، وإلا يضيع.</p>
         <div className="cc-kanban">{STAGES.map((st) => { const cs = d.videos.filter((v: Rec) => v.stage === st); return <div key={st} className="cc-col2" onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag) move(drag, st); setDrag(null); }}>
             <h4>{STAGE_AR[st]} <i>{cs.length}</i></h4>
-            {cs.length === 0 && <div className="cc-empty sm">فارغ</div>}
+            {cs.length === 0 && <div className="cc-empty sm">لا فيديوهات في مرحلة «{STAGE_AR[st]}»</div>}
             {cs.map((v: Rec) => <div key={v.id} draggable onDragStart={() => setDrag(v.id)} className={'cc-card cc-vid r-' + v.rights}><button type="button" className="cc-rowbtn" onClick={() => open('video', v.id)}><b>{v.title}</b></button><small>{pname(d, v.project)} · {v.channel}</small><span className={'cc-rt r-' + v.rights}>{RIGHTS_AR[v.rights]}</span>
                 <div className="cc-mv">{STAGES.filter((s) => s !== st).slice(0, 5).map((s) => <button type="button" key={s} onClick={() => move(v.id, s)}>{STAGE_AR[s]}</button>)}</div></div>)}</div>; })}</div>
         <p className="cc-note">«موثّق» فقط حين تُوثق الحقوق فعلا. أي حالة أخرى تُعامل كغير مخلّاة حقوقيا.</p></div>;

@@ -36,8 +36,17 @@ const newsLatest = async () => {
 };
 
 // السجل: المشاريع اللي عندنا لها مصدر حي مؤكد النسبة. اللي مش هنا بيتشال سطره.
+const newestOf = (repos: string[]) => async () => {
+    const times = await Promise.all(repos.map(async (r) => { try { return await ghPushed(r)(); } catch { return null; } }));
+    const valid = times.filter((t): t is string => !!t).sort();
+    return valid.length ? valid[valid.length - 1] : null;
+};
+
 export const ACTIVITY_RULES: Rule[] = [
     { projectId: 'P01', label: 'آخر خبر منشور على مِرصد', source: 'mirsad-news/data/news.json', url: 'https://elsayedabosama3.github.io/mirsad-news/', fetch: newsLatest },
+    { projectId: 'P01', label: 'آخر تحديث على GitHub', source: 'mirsad-news', url: 'https://github.com/elsayedabosama3/mirsad-news', fetch: ghPushed('elsayedabosama3/mirsad-news') },
+    { projectId: 'P06', label: 'آخر تحديث على GitHub', source: 'tagammu-gharbia', url: 'https://github.com/elsayedabosama1-cmyk/tagammu-gharbia', fetch: ghPushed('elsayedabosama1-cmyk/tagammu-gharbia') },
+    { projectId: 'P09', label: 'آخر تحديث على GitHub', source: 'photo-cleaner + creative-gpt-studio-android', url: 'https://github.com/elsayedabosama1-cmyk?tab=repositories', fetch: newestOf(['elsayedabosama1-cmyk/photo-cleaner', 'elsayedabosama1-cmyk/creative-gpt-studio-android']) },
     { projectId: 'P11', label: 'آخر تحديث على GitHub', source: 'activity-command-center', url: 'https://github.com/elsayedabosama1-cmyk/activity-command-center', fetch: ghPushed('elsayedabosama1-cmyk/activity-command-center') },
 ];
 
@@ -47,7 +56,10 @@ export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors
     await Promise.all(ACTIVITY_RULES.map(async (r) => {
         try {
             const at = await r.fetch();
-            if (at) map[r.projectId] = { at, label: r.label, source: r.source, url: r.url };
+            if (at) {
+                const prev = map[r.projectId];
+                if (!prev || Date.parse(at) > Date.parse(prev.at)) map[r.projectId] = { at, label: r.label, source: r.source, url: r.url };
+            }
             else errors.push('مصدر ' + r.projectId + ' رجع فاضي');
         } catch (e) {
             errors.push('مصدر ' + r.projectId + ': ' + (e instanceof Error ? e.message : 'فشل'));

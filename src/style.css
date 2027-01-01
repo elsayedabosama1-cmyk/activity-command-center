@@ -236,3 +236,4 @@
 .cc-stamp.stale{color:var(--ds-warning);border-color:var(--ds-warning-soft)}
 .cc-live-act{color:var(--cy);font-size:var(--ds-fs-xs)}
 .cc-live-act.old{color:var(--mu)}
+.cc-noact{color:var(--mu);font-size:10px;opacity:.75}
