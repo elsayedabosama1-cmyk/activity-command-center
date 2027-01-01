@@ -365,6 +365,7 @@ const STAGES_VIEW: [string, string, string][] = [
 
 // ---------- Overview ----------
 function Overview({ d, k, now, insights, open, go }: any) {
+    const staleData = !((now.getTime() - Date.parse(d.generatedAt)) / 3600000 <= 24);
     const events = d.events.slice(0, 50);
     const [fp, setFp] = useState(''); const [ft, setFt] = useState(''); const [fs, setFs] = useState(''); const [fd, setFd] = useState('');
     const types = [...new Set(d.events.map((e: Rec) => e.type))] as string[];
@@ -381,7 +382,7 @@ function Overview({ d, k, now, insights, open, go }: any) {
             <Kpi label="مهام مفتوحة" value={k.openTasks} hint="تشمل بانتظار قرار ومتعثر" onClick={() => go('tasks')} />
             <Kpi label="مهام متأخرة" value={k.overdue} tone="er" hint={d.tasks.some((t: Rec) => t.due) ? '' : 'لا تواريخ استحقاق مسجلة'} />
             <Kpi label="مهام مكتملة" value={k.completed} tone="ok" />
-            <Kpi label="طلبات اليوم" value={k.requestsToday} tone="vi" onClick={() => go('log')} />
+            <Kpi label={staleData ? `طلبات يوم ${fmtDate(d.generatedAt)}` : 'طلبات اليوم'} value={k.requestsToday} tone="vi" onClick={() => go('log')} />
             <Kpi label="فيديوهات قيد المراجعة" value={k.videosReview} tone="vi" onClick={() => go('videos')} />
             <Kpi label="فيديوهات منشورة" value={k.videosPublished} tone="ok" />
             <Kpi label="قرارات معلّقة" value={k.pendingDecisions} tone="wa" onClick={() => go('tasks')} />
@@ -389,9 +390,10 @@ function Overview({ d, k, now, insights, open, go }: any) {
             <Kpi label="حالتها غير مؤكدة" value={k.unverified} tone="vi" hint="اضغط لتقرر" onClick={() => go('tasks')} />
         </div>
         <Sec title="مهام حسب الحالة"><div className="cc-bars">{byStatus.map(([s, n]) => <div key={s}><span>{s}</span><div className="cc-bar"><i style={{ width: (n / maxS) * 100 + '%' }} /></div><b>{n}</b></div>)}</div></Sec>
-        <Sec title="الأحداث آخر 12 يوما"><div className="cc-col">{days.map(([key, n]) => <div key={key} title={key + ': ' + n}><i style={{ height: Math.max(2, (n / maxD) * 100) + '%' }} /><small>{key.slice(8)}</small><b>{n}</b></div>)}</div></Sec>
+        <Sec title={staleData ? `الأحداث في السجل — آخر 12 يوما لحد ${fmtDate(d.generatedAt)}` : 'الأحداث آخر 12 يوما'}><div className="cc-col">{days.map(([key, n]) => <div key={key} title={key + ': ' + n}><i style={{ height: Math.max(2, (n / maxD) * 100) + '%' }} /><small>{key.slice(8)}</small><b>{n}</b></div>)}</div></Sec>
         <Sec title="رؤى تنفيذية" right={<button type="button" className="cc-link" onClick={() => go('intel')}>كل الرؤى</button>}>
-            {facts.length === 0 ? <Empty t="لا رؤى بعد" /> : <ul className="cc-list">{facts.map((i: any) => <li key={i.id}><span className={'cc-tag ' + (i.kind === 'حقيقة' ? 'f' : 'a')}>{i.kind}</span> <b>{i.title}</b><p>{i.why}</p></li>)}</ul>}
+            <p className={'cc-note' + (insights.some((i: any) => i.stale) ? ' cc-err' : '')}>الرؤى محسوبة من سجل محلي بتاريخ {fmtDate(d.generatedAt)}{insights.some((i: any) => i.stale) ? ' — أقدم من 24 ساعة، فأي حكم على النشاط هنا وصف للسجل مش للواقع.' : '.'}</p>
+            {facts.length === 0 ? <Empty t="لا رؤى بعد" /> : <ul className="cc-list">{facts.map((i: any) => <li key={i.id}><span className={'cc-tag ' + (i.kind === 'حقيقة' ? 'f' : 'a')}>{i.kind}</span> <b>{i.title}</b><p>{i.why}</p><span className={'cc-stamp' + (i.stale ? ' stale' : '')}>بيانات {fmtDate(i.dataAt)}{i.stale ? ' · أقدم من 24 ساعة' : ''}</span></li>)}</ul>}
         </Sec>
         <Sec title={`الجدول الزمني (آخر ${shown.length} من ${d.events.length} حدث)`}>
             <div className="cc-filters">
@@ -563,9 +565,9 @@ function Intel({ insights, open }: any) {
     const groups = ['نشاط', 'علاقات', 'تناقض', 'فرص', 'مخاطر'];
     const names: Record<string, string> = { 'نشاط': 'ذكاء النشاط', 'علاقات': 'ذكاء العلاقات', 'تناقض': 'كشف التناقضات', 'فرص': 'كشف الفرص', 'مخاطر': 'كشف المخاطر' };
     const [g, setG] = useState('الكل');
-    return <div className="cc-grid"><p className="cc-note">هذه قواعد حسابية بسيطة على السجلات (عدّ ومقارنة وكلمات مفتاحية). ليس فيها نموذج ذكاء اصطناعي. كل رؤية تحمل سجلاتها، وموسومة «حقيقة» (من السجل مباشرة) أو «تحليل» (استنتاج بقاعدة).</p>
+    return <div className="cc-grid"><p className={'cc-note' + (insights.some((i: any) => i.stale) ? ' cc-err' : '')}>سجل البيانات بتاريخ {fmtDate(insights[0]?.dataAt)}{insights.some((i: any) => i.stale) ? ' — أقدم من 24 ساعة: الرؤى وصف للسجل، مش حكم على الواقع.' : '.'}</p><p className="cc-note">هذه قواعد حسابية بسيطة على السجلات (عدّ ومقارنة وكلمات مفتاحية). ليس فيها نموذج ذكاء اصطناعي. كل رؤية تحمل سجلاتها، وموسومة «حقيقة» (من السجل مباشرة) أو «تحليل» (استنتاج بقاعدة).</p>
         <div className="cc-tabs">{['الكل', ...groups].map((x) => <button type="button" key={x} className={g === x ? 'is-on' : ''} onClick={() => setG(x)}>{names[x] || x}{x !== 'الكل' && <i> {insights.filter((i: any) => i.group === x).length}</i>}</button>)}</div>
-        {groups.filter((x) => g === 'الكل' || g === x).map((x) => <Sec key={x} title={names[x]}>{insights.filter((i: any) => i.group === x).length === 0 ? <Empty t="لا نتائج" /> : insights.filter((i: any) => i.group === x).map((i: any) => <div key={i.id} className={'cc-ins2 s-' + i.sev}><div className="cc-row"><b>{i.title}</b><span><span className={'cc-tag ' + (i.kind === 'حقيقة' ? 'f' : 'a')}>{i.kind}</span> <span className="cc-sev">{i.sev}</span></span></div><p>{i.why}</p><div>{i.records.slice(0, 12).map((r: any, k: number) => <button type="button" key={r.id + k} className="cc-chip" onClick={() => open(r.kind, r.id)}>{KIND_AR[r.kind]} {r.id}</button>)}{i.records.length > 12 && <small> +{i.records.length - 12}</small>}</div></div>)}</Sec>)}</div>;
+        {groups.filter((x) => g === 'الكل' || g === x).map((x) => <Sec key={x} title={names[x]}>{insights.filter((i: any) => i.group === x).length === 0 ? <Empty t="لا نتائج" /> : insights.filter((i: any) => i.group === x).map((i: any) => <div key={i.id} className={'cc-ins2 s-' + i.sev}><div className="cc-row"><b>{i.title}</b><span><span className={'cc-tag ' + (i.kind === 'حقيقة' ? 'f' : 'a')}>{i.kind}</span> <span className="cc-sev">{i.sev}</span></span></div><p>{i.why}</p><span className={'cc-stamp' + (i.stale ? ' stale' : '')}>بيانات {fmtDate(i.dataAt)}{i.stale ? ' · أقدم من 24 ساعة' : ''}</span><div>{i.records.slice(0, 12).map((r: any, k: number) => <button type="button" key={r.id + k} className="cc-chip" onClick={() => open(r.kind, r.id)}>{KIND_AR[r.kind]} {r.id}</button>)}{i.records.length > 12 && <small> +{i.records.length - 12}</small>}</div></div>)}</Sec>)}</div>;
 }
 
 // ---------- Files ----------
@@ -575,11 +577,12 @@ function Files({ d, open }: any) {
 
 // ---------- Audit ----------
 function Audit({ d, now, open }: any) {
+    const staleData = !((now.getTime() - Date.parse(d.generatedAt)) / 3600000 <= 24);
     const a = audit(d, now);
     const R = ({ l, ids, kind }: { l: string; ids: string[]; kind: string }) => <div className="cc-audit-r"><b>{l}</b><span className={ids.length ? 'er' : 'ok'}>{ids.length}</span><div>{ids.slice(0, 10).map((x) => <button type="button" className="cc-chip" key={x} onClick={() => open(kind, x)}>{x}</button>)}{ids.length > 10 && <small>+{ids.length - 10}</small>}</div></div>;
     return <div className="cc-grid"><p className="cc-note">هذا التقرير يُحسب لحظة فتح الصفحة من السجلات. لا توجد آلية تدقيق تعمل في الخلفية ولا إشعارات: لم يجرِ أي تدقيق تلقائي ليلي.</p>
-        <Sec title={`تقرير ${a.today}`}><div className="cc-facts"><span>إجمالي الأحداث: {a.totalEvents}</span><span>أحداث اليوم: {a.eventsToday}</span><span>طلبات جديدة اليوم: {a.newRequests}</span><span>مهام اكتملت اليوم: {a.completedToday}</span><span>مهام معلقة: {a.pending}</span><span>أعطال التسجيل: لا آلية تسجيل حي حتى تُسجَّل أعطال</span></div></Sec>
-        <Sec title="فحوص التدقيق"><R l="سجلات بلا حدث" ids={a.notLogged} kind="task" /><R l="سجلات ناقصة" ids={a.incomplete} kind="task" /><R l="مهام مفتوحة بلا خطوة تالية" ids={a.noNext} kind="task" /><R l="مشاريع نشطة بلا تحديث حديث" ids={a.staleP} kind="project" /><R l="عوائق قائمة" ids={a.blockers} kind="task" />
+        <Sec title={`تقرير ${fmtDay(a.today)}`}><div className="cc-facts"><span>تاريخ التقرير: {fmtDay(a.today)}</span><span>إجمالي الأحداث: {a.totalEvents}</span><span>{staleData ? `أحداث يوم ${fmtDate(d.generatedAt)}` : 'أحداث اليوم'}: {a.eventsToday}</span><span>{staleData ? 'طلبات جديدة في آخر يوم بالسجل' : 'طلبات جديدة اليوم'}: {a.newRequests}</span><span>{staleData ? 'مهام اكتملت في آخر يوم بالسجل' : 'مهام اكتملت اليوم'}: {a.completedToday}</span><span>مهام معلقة: {a.pending}</span><span>أعطال التسجيل: لا آلية تسجيل حي حتى تُسجَّل أعطال</span></div></Sec>
+        <Sec title="فحوص التدقيق"><R l="سجلات بلا حدث" ids={a.notLogged} kind="task" /><R l="سجلات ناقصة" ids={a.incomplete} kind="task" /><R l="مهام مفتوحة بلا خطوة تالية" ids={a.noNext} kind="task" /><R l={`مشاريع نشطة بلا تحديث حديث (من بيانات ${fmtDate(d.generatedAt)})`} ids={a.staleP} kind="project" /><R l="عوائق قائمة" ids={a.blockers} kind="task" />
             <div className="cc-audit-r"><b>مهام غير مربوطة بطلب</b><span className="wa">{a.missingRel}</span><small>الربط صريح فقط، فالرقم مرتفع بطبيعته</small></div>
             <div className="cc-audit-r"><b>مزامنة فاشلة</b><span className="ok">0</span><small>لا مزامنة حية، البيانات مضمنة في النسخة</small></div></Sec>
         <Sec title={`سلامة البيانات (${a.integrityTotal - a.integrityFails.length} من ${a.integrityTotal} ناجح)`}>{a.integrityFails.length === 0 ? <div className="cc-okbox">كل فحوص السلامة ناجحة</div> : a.integrityFails.map((c: any) => <div key={c.name} className="cc-warn"><b>{c.name}</b><p>{c.detail}</p></div>)}</Sec></div>;

@@ -120,7 +120,9 @@ export function integrity(d: Data): Check[] {
 }
 
 // ---------- intelligence ----------
-export type Insight = { id: string; group: string; sev: 'عالية' | 'متوسطة' | 'منخفضة' | 'معلومة'; kind: 'حقيقة' | 'تحليل'; title: string; why: string; records: { kind: string; id: string }[] };
+export type Insight = { id: string; group: string; sev: 'عالية' | 'متوسطة' | 'منخفضة' | 'معلومة'; kind: 'حقيقة' | 'تحليل'; title: string; why: string; records: { kind: string; id: string }[]; dataAt: string; stale: boolean };
+// بيانات السجل ثابتة بتاريخ بناء الملف؛ أي حكم على «نشاط» بعد 24 ساعة يبقى وصفًا للسجل مش للواقع.
+export const DATA_MAX_AGE_H = 24;
 
 const tokens = (s: string) => new Set(norm(s).replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 2));
 const jacc = (a: Set<string>, b: Set<string>) => { let i = 0; a.forEach((x) => { if (b.has(x)) i++; }); const u = a.size + b.size - i; return u ? i / u : 0; };
@@ -132,7 +134,11 @@ const NEG = /ممنوع|مفيش|من غير|بلا |بدون|اتلغ|لا /; c
 
 export function intelligence(d: Data, now: Date): Insight[] {
     const out: Insight[] = []; let n = 0;
-    const add = (group: string, sev: Insight['sev'], kind: Insight['kind'], title: string, why: string, records: Insight['records']) => out.push({ id: 'N' + String(++n).padStart(3, '0'), group, sev, kind, title, why, records });
+    const dataAt = d.generatedAt || '';
+    const dataMs = dataAt ? Date.parse(dataAt) : NaN;
+    const ageH = isFinite(dataMs) ? (now.getTime() - dataMs) / 3600000 : Infinity;
+    const stale = !(ageH <= DATA_MAX_AGE_H);
+    const add = (group: string, sev: Insight['sev'], kind: Insight['kind'], title: string, why: string, records: Insight['records']) => out.push({ id: 'N' + String(++n).padStart(3, '0'), group, sev, kind, title, why, records, dataAt, stale });
     const T = (t: Rec) => ({ kind: 'task', id: t.id });
     const day = 86400000;
 
@@ -145,8 +151,11 @@ export function intelligence(d: Data, now: Date): Insight[] {
     if (unv.length) add('نشاط', 'متوسطة', 'حقيقة', `${unv.length} مهام حالتها غير مؤكدة`, 'المحادثة لا تدل على إنجاز ولا على توقف. قل لي أيها انتهى وسأحدثها.', unv.map(T));
     d.projects.filter((p) => p.status === 'نشط').forEach((p) => {
         const last = d.events.filter((e) => e.project === p.id).map((e) => e.at).sort().pop();
-        if (!last) add('نشاط', 'متوسطة', 'حقيقة', `«${p.name}» بلا أي حدث مسجل`, 'مشروع نشط ولا يوجد له أي حدث في السجل.', [{ kind: 'project', id: p.id }]);
-        else if ((now.getTime() - new Date(last).getTime()) > 3 * day) add('نشاط', 'متوسطة', 'تحليل', `«${p.name}» بلا نشاط منذ أكثر من 3 أيام`, `آخر حدث مسجل: ${fmtDate(last)}. الحد 3 أيام قاعدة اخترتها أنا.`, [{ kind: 'project', id: p.id }]);
+        if (!last) add('نشاط', 'معلومة', 'حقيقة', stale ? `«${p.name}» — مفيش أي حدث في السجل لحد ${fmtDate(dataAt)}` : `«${p.name}» بلا أي حدث مسجل`, stale ? 'السجل مبني على بيانات ثابتة؛ مفيش حدث مسجل فيه، وده مش دليل على عدم النشاط.' : 'مشروع نشط ولا يوجد له أي حدث في السجل.', [{ kind: 'project', id: p.id }]);
+        else if ((now.getTime() - new Date(last).getTime()) > 3 * day) {
+            if (stale) add('نشاط', 'معلومة', 'حقيقة', `«${p.name}» — آخر حدث في السجل ${fmtDate(last)}`, 'الحكم على النشاط الحالي محتاج بيانات أحدث من 24 ساعة؛ الرقم هنا وصف للسجل فقط.', [{ kind: 'project', id: p.id }]);
+            else add('نشاط', 'متوسطة', 'تحليل', `«${p.name}» بلا نشاط منذ أكثر من 3 أيام`, `آخر حدث مسجل: ${fmtDate(last)}. الحد 3 أيام قاعدة اخترتها أنا.`, [{ kind: 'project', id: p.id }]);
+        }
     });
     const activity: Record<string, number> = {}; d.events.forEach((e) => { if (e.project) activity[e.project] = (activity[e.project] || 0) + 1; });
     const top = Object.entries(activity).sort((a, b) => b[1] - a[1]).slice(0, 3);

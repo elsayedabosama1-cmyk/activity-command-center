@@ -232,3 +232,5 @@
 .cc-src-meta{color:var(--mu);font-size:var(--ds-fs-xs);white-space:nowrap}
 .cc-src a{color:var(--cy);text-decoration:none}
 @media(max-width:680px){.cc-topic-head h4{font-size:var(--ds-fs-sm)}.cc-topic-head{padding:12px 12px 12px 28px}.cc-topic-body{padding:0 12px 12px}.cc-badge{font-size:10px;padding:2px 7px}.cc-src-meta{display:none}}
+.cc-stamp{display:inline-block;margin-top:6px;font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mu);background:var(--surface)}
+.cc-stamp.stale{color:var(--ds-warning);border-color:var(--ds-warning-soft)}
