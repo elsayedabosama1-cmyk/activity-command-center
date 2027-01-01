@@ -15,14 +15,18 @@ export type GoldQuote = {
   pound: number | null; ounceUsd: number | null; usdEgp: number | null; silver999: number | null;
 };
 export type RadarSource = {
-  key: string; name: string; scope?: string | null; category?: string | null;
-  status?: string; items_24h?: number; error?: string | null;
+  key: string; name: string; scope?: string | null; category?: string | null; platform?: string | null;
+  url?: string | null; status?: string; items_24h?: number; error?: string | null;
 };
-export type RadarItem = { id: string; title: string; url?: string; source_name?: string; published_at?: string; excerpt?: string };
+export type RadarItem = {
+  id: string; title: string; url?: string; source?: string; source_name?: string;
+  platform?: string; published_at?: string; collected_at?: string; excerpt?: string;
+};
 export type RadarTopic = {
   id: string; title: string; category?: string; items?: RadarItem[];
-  item_count?: number; source_count?: number; last_activity_at?: string;
-  geo_scope?: string; trend_score?: number; trend_state_label?: string; summary?: string;
+  item_count?: number; source_count?: number; first_seen_at?: string; last_activity_at?: string;
+  status?: string; geo_scope?: string; trend_score?: number; trend_state?: string; trend_state_label?: string;
+  sentiment_label?: string; confidence?: number; summary?: string;
 };
 export type RadarSnapshot = {
   generated_at: string; window_hours?: number;

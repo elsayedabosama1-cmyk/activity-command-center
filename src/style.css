@@ -208,3 +208,27 @@
 .ph .cc-news-hero-meta{gap:10px;margin:14px 0 0}
 .ph .cc-news-status{margin:14px 0 0}
 .ph .cc-news-hero-copy>p{font-size:var(--ds-fs-sm);line-height:1.7}
+
+/* ---- radar signals: expandable topics, badges, progressive loading ---- */
+.cc-topic{border:1px solid var(--bd);border-radius:16px;background:var(--surface-2);overflow:hidden}
+.cc-topic.open{border-color:var(--brand-soft)}
+.cc-topic-head{display:grid;gap:8px;width:100%;text-align:right;padding:14px;background:transparent;border:0;cursor:pointer;color:inherit}
+.cc-topic-head h4{font-size:var(--ds-fs-body);line-height:1.55;margin:0}
+.cc-topic-head::after{content:'▾';position:absolute;left:10px;top:17px;color:var(--mu);font-size:var(--ds-fs-xs);line-height:1}
+.cc-topic.open .cc-topic-head::after{content:'▴';color:var(--ds-brand)}
+.cc-topic-head{position:relative;padding-left:34px}
+.cc-badges{display:flex;flex-wrap:wrap;gap:6px}
+.cc-badge{font-size:var(--ds-fs-xs);padding:3px 9px;border-radius:99px;border:1px solid var(--bd);color:var(--mu);background:var(--surface);white-space:nowrap}
+.cc-badge.multi{color:var(--ds-brand);border-color:var(--brand-soft);font-weight:700}
+.cc-badge.score{color:var(--gold);border-color:rgba(212,175,55,.35)}
+.cc-badge.state{color:var(--cy)}
+.cc-badge.time{opacity:.8}
+.cc-topic-body{display:grid;gap:10px;padding:0 14px 14px;border-top:1px solid var(--bd)}
+.cc-topic-body>p{font-size:var(--ds-fs-xs);color:var(--mu);line-height:1.7;margin-top:10px}
+.cc-topic-item{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--surface)}
+.cc-topic-item b{font-size:var(--ds-fs-sm);line-height:1.5}
+.cc-topic-item p{font-size:var(--ds-fs-xs);color:var(--mu);line-height:1.65}
+.cc-more{display:block;width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px dashed var(--bd);background:transparent;color:var(--ds-brand);font-size:var(--ds-fs-xs);font-weight:700;cursor:pointer}
+.cc-src-meta{color:var(--mu);font-size:var(--ds-fs-xs);white-space:nowrap}
+.cc-src a{color:var(--cy);text-decoration:none}
+@media(max-width:680px){.cc-topic-head h4{font-size:var(--ds-fs-sm)}.cc-topic-head{padding:12px 12px 12px 28px}.cc-topic-body{padding:0 12px 12px}.cc-badge{font-size:10px;padding:2px 7px}.cc-src-meta{display:none}}

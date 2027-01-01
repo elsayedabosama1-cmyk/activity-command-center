@@ -194,6 +194,10 @@ function NewsIntelligence() {
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState('');
     const [cat, setCat] = useState('الكل');
+    const [sigFilter, setSigFilter] = useState('الكل');
+    const [sigQuery, setSigQuery] = useState('');
+    const [sigShown, setSigShown] = useState(50);
+    const [openTopic, setOpenTopic] = useState<string | null>(null);
     const refresh = React.useCallback(async () => {
         setBusy(true);
         try {
@@ -220,7 +224,18 @@ function NewsIntelligence() {
     const categories = ['الكل', ...(news?.categories || [])];
     const shown = items.filter((n) => cat === 'الكل' || n.cat === cat).slice(0, 12);
     const stamp = (x?: string) => { const t = x ? Date.parse(x) : NaN; return isFinite(t) ? t : 0; };
-    const topics = (radar?.topics || []).slice().sort((a, b) => stamp(b.last_activity_at) - stamp(a.last_activity_at)).slice(0, 10);
+    const allTopics = (radar?.topics || []).slice().sort((a, b) => stamp(b.last_activity_at) - stamp(a.last_activity_at));
+    const trendLabels = [...new Set(allTopics.map((t) => t.trend_state_label).filter((x): x is string => !!x))];
+    const sigChips = ['الكل', 'متعدد المصادر', ...trendLabels];
+    const sigKey = sigQuery.trim().toLowerCase();
+    const filteredTopics = allTopics.filter((t) => {
+        const okFilter = sigFilter === 'الكل' ? true : sigFilter === 'متعدد المصادر' ? (t.source_count || 1) > 1 : t.trend_state_label === sigFilter;
+        if (!okFilter) return false;
+        if (!sigKey) return true;
+        const hay = [t.title, t.summary, t.category, ...(t.items || []).map((i) => (i.title || '') + ' ' + (i.source_name || ''))].join(' ').toLowerCase();
+        return hay.includes(sigKey);
+    });
+    const topics = filteredTopics.slice(0, sigShown);
     const liveLabel = data ? (err ? 'بيانات محفوظة — تعذر تحديث بعض المصادر' : 'المصادر متصلة الآن') : 'جارٍ الاتصال بالمصادر…';
     return <div className="cc-grid cc-newsintel">
         <section className="cc-news-hero">
@@ -272,30 +287,63 @@ function NewsIntelligence() {
             </div>
         </section>
         <section className="cc-news-section">
-            <div className="cc-news-heading"><div><span className="cc-section-kicker">RADAR SIGNALS</span><h2>إشارات الرادار</h2><p>موضوعات مجمّعة من مصادر متعددة، مرتبة بحسب آخر نشاط.</p></div><div className="cc-news-count">{radar?.counts.items ?? '—'} <small>منشور</small></div></div>
-            <div className="cc-feed">
-                {topics.length === 0 && <div className="cc-empty">{data ? 'لا موضوعات في النافذة الحالية.' : 'جارٍ تحميل الرادار…'}</div>}
-                {topics.map((t) => { const first = (t.items || [])[0]; return <article className="cc-feed-item" key={t.id}>
-                    <h4>{t.title}</h4>
-                    {t.summary && <p>{t.summary}</p>}
-                    <div className="cc-feed-meta">
-                        <span className="cc-src">{t.source_count || 1} مصدر</span><span>·</span>
-                        <span>{t.item_count || 1} منشور</span><span>·</span>
-                        <span>{t.trend_state_label || t.category || 'مرصود'}</span><span>·</span>
-                        <span>{timeAgo(t.last_activity_at)}</span>
-                        {first?.url && <a href={first.url} target="_blank" rel="noreferrer noopener">{first.source_name || 'المصدر'} ↗</a>}
-                    </div>
-                </article>; })}
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">RADAR SIGNALS</span><h2>إشارات الرادار</h2><p>كل موضوع مرصود بدرجة إشارته ومصادره؛ افتح الموضوع لتشوف كل منشور ومصدره ووقته.</p></div><div className="cc-news-count">{filteredTopics.length} <small>موضوع</small></div></div>
+            <div className="cc-news-tools">
+                <div className="cc-news-filters">{sigChips.map((x) => <button type="button" key={x} className={sigFilter === x ? 'active' : ''} onClick={() => { setSigFilter(x); setSigShown(50); }}>{x}</button>)}</div>
+                <input value={sigQuery} onChange={(e) => { setSigQuery(e.target.value); setSigShown(50); }} placeholder="ابحث في الموضوعات والمصادر..." aria-label="بحث في إشارات الرادار" />
             </div>
+            <div className="cc-feed">
+                {topics.length === 0 && <div className="cc-empty">{data ? (allTopics.length ? 'لا موضوعات مطابقة للفلتر.' : 'لا موضوعات في النافذة الحالية.') : 'جارٍ تحميل الرادار…'}</div>}
+                {topics.map((t) => {
+                    const items = t.items || [];
+                    const open = openTopic === t.id;
+                    const conf = typeof t.confidence === 'number' ? Math.round(t.confidence <= 1 ? t.confidence * 100 : t.confidence) : null;
+                    return <article className={'cc-topic' + (open ? ' open' : '')} key={t.id}>
+                        <button type="button" className="cc-topic-head" onClick={() => setOpenTopic(open ? null : t.id)} aria-expanded={open}>
+                            <h4>{t.title}</h4>
+                            <div className="cc-badges">
+                                <span className={'cc-badge' + ((t.source_count || 1) > 1 ? ' multi' : '')}>{t.source_count || 1} مصدر</span>
+                                <span className="cc-badge">{t.item_count || items.length || 1} منشور</span>
+                                {typeof t.trend_score === 'number' && <span className="cc-badge score">إشارة {t.trend_score}</span>}
+                                {conf !== null && <span className="cc-badge">ثقة {conf}%</span>}
+                                {t.trend_state_label && <span className="cc-badge state">{t.trend_state_label}</span>}
+                                {t.sentiment_label && <span className="cc-badge">{t.sentiment_label}</span>}
+                                <span className="cc-badge time">{timeAgo(t.last_activity_at)}</span>
+                            </div>
+                        </button>
+                        {open && <div className="cc-topic-body">
+                            {t.summary && <p>{t.summary}</p>}
+                            {items.length === 0 && <div className="cc-empty sm">لا منشورات مرفقة بهذا الموضوع.</div>}
+                            {items.map((it, i) => <div className="cc-topic-item" key={it.id || i}>
+                                <b>{it.title}</b>
+                                {it.excerpt && <p>{it.excerpt.slice(0, 220)}{it.excerpt.length > 220 ? '…' : ''}</p>}
+                                <div className="cc-feed-meta">
+                                    <span className="cc-src">{it.source_name || it.source || 'مصدر'}</span>
+                                    {it.platform && <><span>·</span><span>{it.platform}</span></>}
+                                    <span>·</span><span>{timeAgo(it.published_at || it.collected_at)}</span>
+                                    {it.url && <a href={it.url} target="_blank" rel="noreferrer noopener">المصدر ↗</a>}
+                                </div>
+                            </div>)}
+                            <div className="cc-feed-meta"><span>أول رصد: {timeAgo(t.first_seen_at)}</span><span>·</span><span>آخر نشاط: {timeAgo(t.last_activity_at)}</span><span>·</span><span>{t.geo_scope === 'egypt' ? 'نطاق مصر' : t.geo_scope === 'global' ? 'نطاق عالمي' : (t.geo_scope || 'نطاق غير محدد')}</span></div>
+                            <p className="cc-note">درجة الإشارة ترتيب احتمالي مبني على قوة النشاط وعدد المصادر — إشارة للمراجعة، وليست تنبؤًا أو حقيقة مؤكدة.</p>
+                        </div>}
+                    </article>;
+                })}
+            </div>
+            {topics.length < filteredTopics.length && <button type="button" className="cc-more" onClick={() => setSigShown(sigShown + 50)}>شوف المزيد ({filteredTopics.length - topics.length})</button>}
         </section>
         <section className="cc-news-section">
             <div className="cc-news-heading"><div><span className="cc-section-kicker">MONITORING NETWORK</span><h2>شبكة الرصد</h2><p>المصادر الفعلية المتصلة بشبكة الرادار وحجم ما وصل منها في آخر 24 ساعة.</p></div><div className="cc-news-count">{sourcesTotal || '—'} <small>مصدر</small></div></div>
             <div className="cc-srcs">
                 {(radar?.sources || []).map((s) => <div className={'cc-src' + ((s.status || 'active') !== 'active' ? ' off' : '')} key={s.key}>
-                    <b>{s.name}</b><span>{s.items_24h ?? 0}</span>
+                    <b>{s.name}</b>
+                    <span className="cc-src-meta">{s.platform || 'rss'}{s.error ? ' · خطأ' : ''}</span>
+                    <span>{s.items_24h ?? 0}</span>
+                    {s.url && <a href={s.url} target="_blank" rel="noreferrer noopener" aria-label={'مصدر ' + s.name}>↗</a>}
                 </div>)}
                 {!radar && <div className="cc-empty">جارٍ تحميل شبكة المصادر…</div>}
             </div>
+            {radar && radar.sources.some((s) => s.error) && <p className="cc-note cc-err">مصادر عليها أخطاء: {radar.sources.filter((s) => s.error).map((s) => s.name).join(' · ')}</p>}
             {radar && <p className="cc-note">الرادار أُنشئ في {timeShort(radar.generated_at)} · {radar.counts.sources_failed} مصدر فاشل من {sourcesTotal}.</p>}
         </section>
         <section className="cc-news-section">
