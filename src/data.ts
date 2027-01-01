@@ -3616,7 +3616,7 @@ export const DB = {
    "request": null,
    "version": "",
    "description": "منشور",
-   "link": "https://elsayedabosama1-cmyk.github.io/mirsad/"
+   "link": "https://elsayedabosama3.github.io/mirsad-news/"
   },
   {
    "id": "F07",

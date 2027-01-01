@@ -383,13 +383,13 @@ function Overview({ d, k, now, insights, open, go }: any) {
         <div className="cc-kpis">
             <Kpi label="مشاريع نشطة" value={k.activeProjects} onClick={() => go('projects')} />
             <Kpi label="مهام مفتوحة" value={k.openTasks} hint="تشمل بانتظار قرار ومتعثر" onClick={() => go('tasks')} />
-            <Kpi label="مهام متأخرة" value={k.overdue} tone="er" hint={d.tasks.some((t: Rec) => t.due) ? '' : 'لا تواريخ استحقاق مسجلة'} />
-            <Kpi label="مهام مكتملة" value={k.completed} tone="ok" />
+            <Kpi label="مهام متأخرة" value={k.overdue} tone="er" hint={d.tasks.some((t: Rec) => t.due) ? '' : 'لا تواريخ استحقاق مسجلة'} onClick={() => go('tasks')} />
+            <Kpi label="مهام مكتملة" value={k.completed} tone="ok" onClick={() => go('tasks')} />
             <Kpi label={staleData ? `طلبات يوم ${fmtDate(d.generatedAt)}` : 'طلبات اليوم'} value={k.requestsToday} tone="vi" onClick={() => go('log')} />
             <Kpi label="فيديوهات قيد المراجعة" value={k.videosReview} tone="vi" onClick={() => go('videos')} />
-            <Kpi label="فيديوهات منشورة" value={k.videosPublished} tone="ok" />
+            <Kpi label="فيديوهات منشورة" value={k.videosPublished} tone="ok" onClick={() => go('videos')} />
             <Kpi label="قرارات معلّقة" value={k.pendingDecisions} tone="wa" onClick={() => go('tasks')} />
-            <Kpi label="أنشطة متعثرة" value={k.blocked} tone="er" />
+            <Kpi label="أنشطة متعثرة" value={k.blocked} tone="er" onClick={() => go('tasks')} />
             <Kpi label="حالتها غير مؤكدة" value={k.unverified} tone="vi" hint="اضغط لتقرر" onClick={() => go('tasks')} />
         </div>
         <Sec title="مهام حسب الحالة"><div className="cc-bars">{byStatus.map(([s, n]) => <div key={s}><span>{s}</span><div className="cc-bar"><i style={{ width: (n / maxS) * 100 + '%' }} /></div><b>{n}</b></div>)}</div></Sec>
