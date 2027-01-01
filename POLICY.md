@@ -2,24 +2,26 @@
 
 `activity-command-center (web app)` · 1.2.1
 
-Published policy: https://elsayed-app-support.github.io/policies/policy.html  ·  Section: https://elsayed-app-support.github.io/policies/policy.html#command-center
+Published policy: https://elsayed-app-support.github.io/policies/policy.html
 
-This file is generated. The general framework and the app section are copied verbatim from the published page. Do not edit them here; change the page and regenerate.
+This app's repository, description and data details: https://elsayed-app-support.github.io/policies/projects.html#command-center
+
+This file is generated from the published policy page. Do not edit it here; change the page and regenerate.
 
 ---
 
 # الجزء الأول: الإطار العام
 
 ### ١. نطاق السياسة
-السياسة دي بتغطي كل التطبيقات والمواقع اللي بيطوّرها ويشغّلها السيد محمد السيد. الجزء الأول ده إطار واحد بينطبق على الكل، والجزء التاني فيه قسم لكل تطبيق بنفس القالب: البيانات اللي بيجمعها، واللي مش بيجمعه، والأذونات وليه، ومكان التخزين، ومين بيشوفها.
-الإطار العام واحد ومش بيتغيّر من تطبيق لتطبيق. اللي بيتغيّر هو قسم التطبيق بس، وهو مبني على نفس البنود السبعة في كل تطبيق.
+السياسة دي بتغطي كل التطبيقات والمواقع اللي بيطوّرها ويشغّلها السيد محمد السيد. النص ده إطار واحد للخصوصية وحقوق النشر والتوزيع والشفافية، بينطبق على الكل وبيبقى نفسه في كل مكان.
+تفاصيل كل تطبيق على حدة — مستوده، والبيانات اللي بيجمعها واللي مش بيجمعه، والأذونات وليه، ومكان التخزين، ومين بيشوفها — في صفحة «مشاريعنا وتطبيقاتنا».
 
 ### ٢. البيانات: القاعدة العامة
 - بنجمع أقل قدر ممكن. أغلب التطبيقات بتشتغل على جهازك ومبتطلبش حساب.
 - مفيش بيع ولا تأجير ولا مشاركة لأي بيانات شخصية مع أي طرف.
 - مفيش شبكات إعلانات، ولا أدوات تحليلات، ولا تتبّع سلوكي، ولا معرّف إعلاني في أي تطبيق.
 - مفيش جمع لجهات الاتصال أو الرسائل أو الصور أو الموقع في الخلفية. الوصول بيبقى وقت ما تطلب الوظيفة بنفسك.
-- اللي بيخرج من جهازك هو طلب وظيفة طلبتها: تحديث أسعار، فحص إصدار، خدمة خارجية بمفتاحك، تفريغ صوت. كل خدمة من دول مسمّاة بالاسم في قسم التطبيق.
+- اللي بيخرج من جهازك هو طلب وظيفة طلبتها: تحديث أسعار، فحص إصدار، خدمة خارجية بمفتاحك، تفريغ صوت. كل خدمة من دول مسمّاة بالاسم في صفحة التطبيق.
 - مفيش طلب للرقم القومي ولا بيانات بنكية ولا كلمات مرور أي خدمة تانية.
 - الخدمات اللي ليها سيرفر بتحفظ أقل قدر لازم لتشغيل الوظيفة، ومفيها حسابات عامة ولا أدوار ولا مشاركة.
 
@@ -43,9 +45,9 @@ This file is generated. The general framework and the app section are copied ver
 
 ### ٥. الشفافية: مين بيشوف إيه، ومصادر البيانات
 - المطور مش بيشوف البيانات اللي على جهازك، ومفيش وصول عن بُعد لجهازك.
-- الخدمات اللي بيشغّلها المطور (Cloudflare) بتشوف عنوان IP وبيانات الاتصال التقنية المعتادة، وبتخزن بس البيانات اللي شرحها في قسم التطبيق.
+- الخدمات اللي بيشغّلها المطور (Cloudflare) بتشوف عنوان IP وبيانات الاتصال التقنية المعتادة، وبتخزن بس البيانات اللي شرحها في صفحة التطبيق.
 - الخدمات الخارجية اللي بتختارها بنفسك (جوجل، خدمات صوت وصور ونماذج، استضافة الصفحات) بتشوف اللي بيتبعت لها في حدود طلبك، وبتخضع لسياساتها.
-- كل اتصال شبكي في التطبيقات بيتم عبر HTTPS، وكل خدمة مستخدمة مذكورة بالاسم في قسم التطبيق، ومفيش اتصال خفي.
+- كل اتصال شبكي في التطبيقات بيتم عبر HTTPS، وكل خدمة مستخدمة مذكورة بالاسم في صفحة التطبيق، ومفيش اتصال خفي.
 - مصادر البيانات: خلاصات RSS وصفحات عامة منشورة، وملفات أسعار من مصادر منشورة مسمّاة، وتسجيل دخول جوجل عند الحاجة، ونماذج على Cloudflare. الخدمات اللي بترصد محتوى عام مش بتتخطى تسجيل دخول ولا حماية لأي موقع، ومش بتجمع بيانات عن أفراد.
 - الخدمات اللي ليها سيرفر بتحتفظ بسجل تدقيق للعمليات الحساسة: تسجيل جهاز، إنشاء أو حذف، تصدير أو استيراد، مسح.
 
@@ -67,38 +69,18 @@ This file is generated. The general framework and the app section are copied ver
 
 ---
 
-## مركز القيادة — `activity-command-center (web app)` — منشور · استخدام شخصي
-
-**المستودع على GitHub:** [elsayedabosama1-cmyk/activity-command-center](https://github.com/elsayedabosama1-cmyk/activity-command-center)
-
-**التطبيق في سطر:** لوحة شخصية لإدارة المشاريع والمهام والطلبات وسجل النشاط، مع خرائط ذهنية وتصدير CSV.
-
-**البيانات اللي بيجمعها:** مفيش. كل التعديلات في مساحة المتصفح المحلية على جهازك، ومفيش خادم بيستقبل بياناتك.
-
-**اللي مش بيجمعه:** مفيش حساب ولا مزامنة بين الأجهزة ولا رفع لأي مكان، ومفيش صلاحيات جهاز، ومفيش خدمات تحليل أو تتبّع.
-
-**الأذونات وليه:** مفيش صلاحيات جهاز: لا كاميرا ولا موقع ولا ميكروفون.
-
-**مكان التخزين:** على جهازك في تخزين المتصفح المحلي.
-
-**مين بيشوفها:** المطور مش بيشوف حاجة. لو فتحت اللوحة من رابط استضافة، مزوّد الاستضافة بيشوف عنوان IP وبيانات الاتصال المعتادة زي أي موقع.
-
-**الاحتفاظ والحذف:** لحد ما تمسحها بنفسك: تصدير ثم مسح بيانات المتصفح، أو حذف بيانات التطبيق.
-
----
-
 # Part one: the general framework
 
 ### 1. Scope
-This policy covers every app and site built and run by Elsayed Mohamed Elsayed. Part one is a single framework that applies to all of them. Part two gives one section per app, built from the same template: what it collects, what it does not, the permissions it asks for and why, where data is stored, and who can see it.
-The framework is identical everywhere. Only the app section changes, and every app section uses the same seven items.
+This policy covers every app and site built and run by Elsayed Mohamed Elsayed. It is one framework for privacy, copyright, distribution and transparency, applying to all of them and identical everywhere.
+Each app's own details — its repository, what it collects and does not collect, the permissions it asks for and why, where data is stored, and who can see it — are on the projects and apps page.
 
 ### 2. Data: the general rule
 - We collect as little as possible. Most apps run on your device and ask for no account.
 - No personal data is sold, rented or shared with anyone.
 - No ad networks, no analytics, no behavioural tracking and no advertising identifier in any app.
 - No background collection of contacts, messages, photos or location. Access happens while you use the feature that needs it.
-- What leaves your device is a request for a feature you started: a price update, an update check, an optional service with your own key, an audio transcription. Every one of those services is named in the app section.
+- What leaves your device is a request for a feature you started: a price update, an update check, an optional service with your own key, an audio transcription. Every one of those services is named on the app's page.
 - We never ask for a national ID, bank details, or passwords for any other service.
 - Services that run a server keep the minimum needed to work, with no public accounts, roles or sharing.
 
@@ -122,9 +104,9 @@ The framework is identical everywhere. Only the app section changes, and every a
 
 ### 5. Transparency: who sees what, and where data comes from
 - The developer does not see data on your device, and has no remote access to it.
-- Services the developer runs (Cloudflare) see your IP address and ordinary technical connection data, and store only what the app section describes.
+- Services the developer runs (Cloudflare) see your IP address and ordinary technical connection data, and store only what that app's page describes.
 - External services you choose yourself (Google, audio, image and model providers, page hosting) see what is sent to them as part of your request, under their own policies.
-- Every network connection uses HTTPS. Every service used is named in the app section. There are no hidden connections.
+- Every network connection uses HTTPS. Every service used is named on the app's page. There are no hidden connections.
 - Data sources: RSS feeds and published public pages, price files from named published sources, Google sign-in where needed, and Cloudflare models. Tools that monitor public content never bypass a login or a site's protection and do not collect data about individuals.
 - Services with a server keep an audit log of sensitive operations: device enrolment, create or delete, export or import, wipe.
 
@@ -143,26 +125,6 @@ The framework is identical everywhere. Only the app section changes, and every a
 ### 8. Changes to this policy
 - The policy is versioned and dated. Any change that affects your rights is published before it takes effect, and the published version on this page is the reference.
 - If you disagree with a change, you can stop using the app and delete your data.
-
----
-
-## Activity Command Center — `activity-command-center (web app)` — Released · personal use
-
-**Repository on GitHub:** [elsayedabosama1-cmyk/activity-command-center](https://github.com/elsayedabosama1-cmyk/activity-command-center)
-
-**The app in one line:** A personal dashboard for projects, tasks, requests and activity history, with mind maps and CSV export.
-
-**What it collects:** Nothing. All edits live in your browser's local storage, and no server receives your data.
-
-**What it does not collect:** No account, no sync between devices, no upload, no device permissions, no analytics or tracking service.
-
-**Permissions and why:** No device permissions: no camera, location or microphone.
-
-**Where data is stored:** On your device, in browser local storage.
-
-**Who can see it:** The developer sees nothing. If you open the dashboard from a hosting link, the host sees your IP address and ordinary connection data, like any website.
-
-**Retention and deletion:** Until you remove it yourself: export, then clear browser data, or clear the app's data.
 
 
 [Elsayed Mohamed Elsayed](mailto:elsayed.app.support@gmail.com) · elsayed.app.support@gmail.com
