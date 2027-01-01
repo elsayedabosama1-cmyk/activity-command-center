@@ -69,6 +69,8 @@ This file is generated. The general framework and the app section are copied ver
 
 ## مركز القيادة — `activity-command-center (web app)` — منشور · استخدام شخصي
 
+**المستودع على GitHub:** [elsayedabosama1-cmyk/activity-command-center](https://github.com/elsayedabosama1-cmyk/activity-command-center)
+
 **التطبيق في سطر:** لوحة شخصية لإدارة المشاريع والمهام والطلبات وسجل النشاط، مع خرائط ذهنية وتصدير CSV.
 
 **البيانات اللي بيجمعها:** مفيش. كل التعديلات في مساحة المتصفح المحلية على جهازك، ومفيش خادم بيستقبل بياناتك.
@@ -145,6 +147,8 @@ The framework is identical everywhere. Only the app section changes, and every a
 ---
 
 ## Activity Command Center — `activity-command-center (web app)` — Released · personal use
+
+**Repository on GitHub:** [elsayedabosama1-cmyk/activity-command-center](https://github.com/elsayedabosama1-cmyk/activity-command-center)
 
 **The app in one line:** A personal dashboard for projects, tasks, requests and activity history, with mind maps and CSV export.
 
