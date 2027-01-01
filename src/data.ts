@@ -15,7 +15,6 @@ export const DB = {
    "notes": "ربط الصفحات بالموقع، النشر التلقائي من مرصد، قسم «خاص لمرصد».",
    "sector": "المنتجات والمنصات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-12-05T01:00:00+02:00"
   },
   {
@@ -30,7 +29,6 @@ export const DB = {
    "notes": "تفويض النشر التلقائي بتاريخ 3 ديسمبر",
    "sector": "الصفحات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-12-05T01:00:00+02:00"
   },
   {
@@ -45,7 +43,6 @@ export const DB = {
    "notes": "ردود على التعليقات بصيغة متفق عليها (3 ديسمبر)",
    "sector": "الصفحات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-12-03T14:45:00+02:00"
   },
   {
@@ -60,7 +57,6 @@ export const DB = {
    "notes": "منع النشر إلا الذهب (3 ديسمبر 8:53 ص)",
    "sector": "الصفحات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-12-03T08:53:00+02:00"
   },
   {
@@ -75,7 +71,6 @@ export const DB = {
    "notes": "لا نشر تلقائي: كل شيء يرجع للمستخدم",
    "sector": "الصفحات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-12-05T01:00:00+02:00"
   },
   {
@@ -90,7 +85,6 @@ export const DB = {
    "notes": "لا نشر دون موافقة",
    "sector": "الصفحات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": null
   },
   {
@@ -105,7 +99,6 @@ export const DB = {
    "notes": "مفيش واجهة بيانات للجروبات",
    "sector": "الجروبات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": null
   },
   {
@@ -210,7 +203,6 @@ export const DB = {
    "notes": "",
    "sector": "الجروبات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": null
   },
   {
@@ -225,7 +217,6 @@ export const DB = {
    "notes": "",
    "sector": "الجروبات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": null
   },
   {
@@ -240,7 +231,6 @@ export const DB = {
    "notes": "",
    "sector": "المنتجات والمنصات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-11-26T19:23:41+02:00"
   },
   {
@@ -255,7 +245,6 @@ export const DB = {
    "notes": "",
    "sector": "المنتجات والمنصات",
    "entity": true,
-   "hub": "https://files.instinct.com/0v9xkk9xzc36",
    "lastActivity": "2026-12-05T01:00:00+02:00"
   },
   {
@@ -3615,7 +3604,7 @@ export const DB = {
    "request": null,
    "version": "",
    "description": "هذا النظام، خاص",
-   "link": "https://files.instinct.com/0p2pgk4888kn"
+   "link": null
   },
   {
    "id": "F06",

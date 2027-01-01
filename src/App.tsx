@@ -384,7 +384,7 @@ function Projects({ d, now, proj, setProj, open, insights }: any) {
         </Sec>
         {p.entity && <Sec title="الكيان في المنظومة" right={<span className="cc-badge cc-b-cy">{p.sector}</span>}>
             <div className="cc-facts"><span><b>الأداء:</b> غير متاح هنا، الأرقام الحية في مركز الإعلام</span><span><b>المحتوى:</b> {vids.length} فيديو، {fls.length} ملف مسجل</span><span><b>المهام:</b> {s.open} مفتوحة من {s.total}</span><span><b>التنبيهات:</b> {tasks.filter((t: Rec) => ['متعثر', 'بانتظار قرار', 'غير مؤكد'].includes(t.status)).length} تحتاج قرارا أو تأكيدا</span><span><b>العلاقات:</b> {deps.length} اعتماد، {ins.length} تعليمة</span></div>
-            {p.hub && <p><a className="cc-btn" href={p.hub} target="_blank" rel="noopener noreferrer">فتح لوحة الكيان في مركز الإعلام</a></p>}
+            
             <small className="cc-note">هذه المساحة تعرض ما هو مسجل في هذا النظام فقط. أرقام الأداء والوصول والنمو تأتي من مركز الإعلام، ولا أنسخها هنا حتى لا تتكرر أو تتعارض.</small></Sec>}
         <Sec title={`المهام (${tasks.length})`}>{tasks.length === 0 ? <Empty t="لا مهام" /> : tasks.map((t: Rec) => <L key={t.id} kind="task" id={t.id}><span>{t.id}</span><b>{t.description}</b><Badge s={t.status} /></L>)}<small className="cc-note">لا توجد مهام فرعية مسجلة: الهيكل جاهز ولم تُسجل أي واحدة.</small></Sec>
         <Sec title={`الطلبات (${reqs.length})`}>{reqs.length === 0 ? <Empty t="لا طلبات" /> : reqs.map((r: Rec) => <L key={r.id} kind="request" id={r.id}><span>{r.id}</span><b>{r.description}</b><small>{fmtDate(r.at)}</small></L>)}</Sec>

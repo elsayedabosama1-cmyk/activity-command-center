@@ -40,12 +40,12 @@ jobs:
             --splashBackgroundColor '#08090B' --splashBackgroundColorDark '#08090B' \
             --logoSplashScale 0.30
 
-      - name: Set app version (versionName 1.3.0 / versionCode 5)
+      - name: Set app version (versionName 1.3.1 / versionCode 6)
         run: |
           set -euo pipefail
           F=android/app/build.gradle
-          sed -i 's/versionCode [0-9]\+/versionCode 5/' "$F"
-          sed -i 's/versionName "[^"]*"/versionName "1.3.0"/' "$F"
+          sed -i 's/versionCode [0-9]\+/versionCode 6/' "$F"
+          sed -i 's/versionName "[^"]*"/versionName "1.3.1"/' "$F"
           grep -E 'versionCode|versionName' "$F"
 
       - name: Sync native plugins
@@ -91,9 +91,9 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/cc.jks" --ks-key-alias "${KEY_ALIAS:-commandcenter}" \
             --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            --out out/command-center-1.3.0-vc5.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --print-certs --verbose out/command-center-1.3.0-vc5.apk
-          sha256sum out/command-center-1.3.0-vc5.apk
+            --out out/command-center-1.3.1-vc6.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs --verbose out/command-center-1.3.1-vc6.apk
+          sha256sum out/command-center-1.3.1-vc6.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk out/command-center-debug.apk || true
           ls -l out
 
@@ -113,14 +113,14 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/command-center-1.3.0-vc5.apk --clobber
+            gh release upload "$TAG" out/command-center-1.3.1-vc6.apk --clobber
           else
-            gh release create "$TAG" out/command-center-1.3.0-vc5.apk \
+            gh release create "$TAG" out/command-center-1.3.1-vc6.apk \
               --title "مركز القيادة الإعلامي $TAG" --generate-notes
           fi
           for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
             case "$a" in
-              command-center-1.3.0-vc5.apk) ;;
+              command-center-1.3.1-vc6.apk) ;;
               *) gh release delete-asset "$TAG" "$a" -y ;;
             esac
           done
