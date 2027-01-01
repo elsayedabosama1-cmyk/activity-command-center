@@ -8,6 +8,7 @@ import {
     applyOps, audit, cairoDay, fmtDate, fmtDay, integrity, intelligence, isOverdue, kpis, pname, projectStats, search, toCSV, norm,
 } from './engine';
 import { MindMap } from './MindMap';
+import { fetchLive, readCache, timeShort, timeAgo, type LiveSnapshot } from './platform/live-feed';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
@@ -16,6 +17,7 @@ const NAV: [string, string, string][] = [
     ['videos', 'الفيديوهات', '▶'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['log', 'سجل النشاط', '≣'],
     ['intel', 'الذكاء', '✦'], ['files', 'الملفات', '❐'], ['audit', 'التدقيق اليومي', '✔'], ['settings', 'الإعدادات', '⚙'],
 ];
+const NAV_SHORT: Record<string, string> = { overview: 'الرئيسية', mediaops: 'الإعلامي', newsintel: 'الرصد', projects: 'المشروعات', mindmap: 'الخرائط' };
 const STATUS_CLR: Record<string, string> = { 'مكتمل': 'ok', 'قيد التنفيذ': 'cy', 'مفتوح': 'cy', 'بانتظار قرار': 'wa', 'متعثر': 'er', 'ملغي': 'mu', 'غير مؤكد': 'vi', 'نشط': 'ok', 'متوقف': 'wa', 'معلّق': 'wa', 'مغلق': 'mu', 'غير مفعّل': 'mu', 'محذوف': 'mu', 'مسودة': 'vi', 'قيد الاختبار': 'vi', 'تعذّر': 'er', 'مسجّل': 'cy', 'منفّذ': 'ok', 'سارية': 'ok', 'ملغاة': 'mu' };
 const Badge = ({ s }: { s: string }) => <span className={'cc-badge cc-b-' + (STATUS_CLR[s] || 'mu')}>{s}</span>;
 const KIND_AR: Record<string, string> = { project: 'مشروع', request: 'طلب', task: 'مهمة', instruction: 'تعليمة', video: 'فيديو', account: 'حساب', file: 'ملف', event: 'حدث' };
@@ -93,12 +95,12 @@ export function App() {
         <div className="cc-main">
             <header className="cc-top">
                 <button type="button" className="cc-burger" aria-label="القائمة" onClick={() => setMenu(!menu)}>☰</button>
-                <div className="cc-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث في كل شيء: مشاريع، طلبات، مهام، تعليمات..." aria-label="بحث عام" />
+                <div className="cc-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث في كل شيء…" aria-label="بحث عام" />
                     {q.trim() && <div className="cc-results">{Object.keys(hits).length === 0 ? <div className="cc-empty">لا نتائج</div> : Object.entries(hits).map(([g, hs]) => <div key={g}><h4>{g} <i>{hs.length}</i></h4>{hs.slice(0, 5).map((h) => <button type="button" key={h.id} onClick={() => { open(h.kind, h.id); setQ(''); }}><b>{h.title.slice(0, 80)}</b><small>{h.sub}</small></button>)}</div>)}</div>}</div>
                 <div className="cc-top-r">
                     <button type="button" className="cc-chip" onClick={() => go('intel')} title="تنبيهات عالية الخطورة">تنبيهات {hi}</button>
                     <div className="cc-sync"><small>آخر إعادة احتساب</small><b>{syncedAt.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</b><small>{syncReport?.message || 'حالة المزامنة: جارٍ التحقق'}</small></div>
-                    <button type="button" className="cc-btn" onClick={sync}>إعادة احتساب</button>
+                    <button type="button" className="cc-btn cc-recalc" onClick={sync} aria-label="إعادة احتساب"><span className="cc-recalc-i" aria-hidden="true">⟳</span><span className="cc-recalc-t">إعادة احتساب</span></button>
                     <button type="button" className="cc-btn ghost" onClick={() => go('settings')}>تصدير ونسخ احتياطي</button>
                 </div>
             </header>
@@ -124,7 +126,7 @@ export function App() {
             </main>
         </div>
         {sel && <Drawer d={d} sel={sel} close={() => setSel(null)} open={open} push={push} />}
-        <nav className="cc-bottom">{NAV.slice(0, 5).map(([id, label, ic2]) => <button key={id} type="button" className={view === id ? 'is-on' : ''} onClick={() => go(id)}><span>{ic2}</span>{label}</button>)}<button type="button" onClick={() => setMenu(!menu)}><span>☰</span>المزيد</button></nav>
+        <nav className="cc-bottom">{NAV.slice(0, 5).map(([id, label, ic2]) => <button key={id} type="button" className={view === id ? 'is-on' : ''} onClick={() => go(id)}><span>{ic2}</span>{NAV_SHORT[id] || label}</button>)}<button type="button" onClick={() => setMenu(!menu)}><span>☰</span>المزيد</button></nav>
     </div>;
 }
 
@@ -185,57 +187,133 @@ function MediaOperations() {
     </div>;
 }
 
-// ---------- Media news intelligence ----------
+// ---------- Media news intelligence (live sources) ----------
 function NewsIntelligence() {
-    const [filter, setFilter] = useState('الكل');
-    const [query, setQuery] = useState('');
-    const streams = [
-        { icon: '📍', name: 'المحلة الكبرى والغربية', category: 'محلي', scope: 'الأخبار المحلية، الخدمات، المحافظة، المجالس المحلية', status: 'غير مربوط', tone: 'amber', target: 'بتوقيت المحلة' },
-        { icon: '🏛️', name: 'السياسة والشأن العام', category: 'سياسي', scope: 'البرلمان، الحكومة، القرارات والسياسات العامة', status: 'غير مربوط', tone: 'amber', target: 'By the way' },
-        { icon: '📈', name: 'الاقتصاد والأسواق', category: 'اقتصادي', scope: 'الذهب، الطاقة، البترول، التعدين، الغلال والمحاصيل', status: 'غير مربوط', tone: 'amber', target: 'مرصد الاقتصادية' },
-        { icon: '⚽', name: 'الرياضة والثقافة والمجتمع', category: 'عام', scope: 'الرياضة، الفن، الفعاليات والموضوعات الرائجة', status: 'غير مربوط', tone: 'amber', target: 'By the way' },
-        { icon: '📣', name: 'النشاط النيابي والحزبي', category: 'مقيد', scope: 'البيانات والأنشطة التي يحددها المستخدم فقط', status: 'مراقبة مقيدة', tone: 'violet', target: 'النائب والحزب' },
-    ];
-    const stages = [
-        ['01', 'التقاط الإشارة', 'رصد المصادر والكلمات المفتاحية'],
-        ['02', 'التحقق', 'تأكيد المصدر ومقارنة الروايات'],
-        ['03', 'التتبع', 'بناء خط زمني للتطورات'],
-        ['04', 'التحليل', 'قياس الانتشار والاتجاهات'],
-        ['05', 'استشراف', 'سيناريوهات واحتمالات مدعومة'],
-        ['06', 'التوجيه', 'توصية تحريرية حسب الصفحة'],
-    ];
-    const visible = streams.filter(x => (filter === 'الكل' || x.category === filter) && (x.name + ' ' + x.scope + ' ' + x.target).includes(query.trim()));
+    const [live, setLive] = useState<LiveSnapshot | null>(null);
+    const [cached, setCached] = useState<LiveSnapshot | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState('');
+    const [cat, setCat] = useState('الكل');
+    const refresh = React.useCallback(async () => {
+        setBusy(true);
+        try {
+            const snap = await fetchLive();
+            setLive(snap);
+            setErr(snap.errors.length ? snap.errors.join(' · ') : '');
+        } catch (e) {
+            setErr(e instanceof Error ? e.message : 'تعذر تحديث المصادر');
+        } finally { setBusy(false); }
+    }, []);
+    useEffect(() => {
+        const c = readCache(); if (c) setCached(c);
+        void refresh();
+        const t = window.setInterval(() => { void refresh(); }, 300000);
+        return () => window.clearInterval(t);
+    }, [refresh]);
+    const data = live || cached;
+    const news = data?.news || null;
+    const gold = data?.gold || null;
+    const radar = data?.radar || null;
+    const sourcesTotal = radar?.sources.length ?? 0;
+    const sourcesOk = radar ? radar.sources.filter((s) => (s.status || 'active') === 'active').length : 0;
+    const items = news?.items || [];
+    const categories = ['الكل', ...(news?.categories || [])];
+    const shown = items.filter((n) => cat === 'الكل' || n.cat === cat).slice(0, 12);
+    const stamp = (x?: string) => { const t = x ? Date.parse(x) : NaN; return isFinite(t) ? t : 0; };
+    const topics = (radar?.topics || []).slice().sort((a, b) => stamp(b.last_activity_at) - stamp(a.last_activity_at)).slice(0, 10);
+    const liveLabel = data ? (err ? 'بيانات محفوظة — تعذر تحديث بعض المصادر' : 'المصادر متصلة الآن') : 'جارٍ الاتصال بالمصادر…';
     return <div className="cc-grid cc-newsintel">
         <section className="cc-news-hero">
             <div className="cc-news-hero-copy">
-                <div className="cc-eyebrow"><i /> INTELLIGENCE & EARLY WARNING <span>وحدة مركزية</span></div>
-                <h1>مركز الرصد<br/><em>والتحليل والتنبؤ</em></h1>
+                <div className="cc-eyebrow"><i /> INTELLIGENCE &amp; EARLY WARNING <span>وحدة مركزية</span></div>
+                <h1>مركز الرصد<br /><em>والتحليل والتنبؤ</em></h1>
                 <p>عين المركز على ما يحدث الآن… وما قد يحدث بعد ذلك.</p>
-                <div className="cc-news-hero-meta"><span><b>05</b> مسارات رصد</span><span><b>06</b> مراحل تحليل</span><span><b>00</b> مصادر حية متصلة</span></div>
+                <div className="cc-news-hero-meta">
+                    <span><b>{String(sourcesOk).padStart(2, '0')}</b> مصدر متصل</span>
+                    <span><b>{String(radar?.counts.topics ?? 0).padStart(2, '0')}</b> موضوع مرصود</span>
+                    <span><b>{String(items.length).padStart(2, '0')}</b> خبر في مِرصد</span>
+                </div>
             </div>
-            <div className="cc-radar" aria-hidden="true"><div className="cc-radar-ring r1"/><div className="cc-radar-ring r2"/><div className="cc-radar-ring r3"/><div className="cc-radar-sweep"/><i className="p1"/><i className="p2"/><i className="p3"/><b>رصد<br/>مبكر</b></div>
-            <div className="cc-news-status"><span className="cc-status-dot"/> وضع تجهيزي <small>لم يتم ربط مصادر خارجية بعد</small></div>
+            <div className="cc-radar" aria-hidden="true"><div className="cc-radar-ring r1" /><div className="cc-radar-ring r2" /><div className="cc-radar-ring r3" /><div className="cc-radar-sweep" /><i className="p1" /><i className="p2" /><i className="p3" /><b>رصد<br />مباشر</b></div>
+            <div className="cc-news-status"><span className="cc-status-dot" /> {liveLabel} <small>{data ? 'آخر تحديث ' + timeShort(data.fetchedAt) : 'جارٍ التحميل'}</small></div>
         </section>
+        <div className="cc-live-bar">
+            <span className={'cc-live-dot' + (data && !err ? '' : ' warn')} />
+            <div><b>{liveLabel}</b><small>{data ? 'آخر سحب للبيانات ' + timeShort(data.fetchedAt) + ' · تحديث تلقائي كل 5 دقائق' : 'أخبار مِرصد + أسعار الذهب + شبكة الرادار'}</small></div>
+            <button type="button" className="cc-btn" onClick={() => void refresh()} disabled={busy}>{busy ? 'جارٍ التحديث…' : 'تحديث الآن'}</button>
+        </div>
+        {err && <div className="cc-warn"><b>بعض المصادر لم تستجب</b><p>{err}</p></div>}
         <div className="cc-news-metrics">
-            <article><span className="cc-metric-icon cyan">⌕</span><small>مصادر متصلة</small><b>0</b><em>بانتظار إعداد الربط</em></article>
-            <article><span className="cc-metric-icon violet">◉</span><small>إشارات مرصودة</small><b>—</b><em>لا توجد بيانات حية بعد</em></article>
-            <article><span className="cc-metric-icon gold">↗</span><small>موضوعات صاعدة</small><b>—</b><em>تظهر بعد تجميع البيانات</em></article>
-            <article><span className="cc-metric-icon green">◎</span><small>توقعات قابلة للقياس</small><b>—</b><em>لا تنبؤ دون بيانات موثوقة</em></article>
+            <article><span className="cc-metric-icon cyan">⌕</span><small>مصادر متصلة</small><b>{sourcesOk}/{sourcesTotal || '—'}</b><em>من ملف شبكة الرادار</em></article>
+            <article><span className="cc-metric-icon violet">◉</span><small>أخبار مِرصد</small><b>{items.length || '—'}</b><em>{items[0] ? 'أحدث خبر ' + timeAgo(items[0].at) : 'لا أخبار بعد'}</em></article>
+            <article><span className="cc-metric-icon gold">↗</span><small>موضوعات مرصودة</small><b>{radar?.counts.topics ?? '—'}</b><em>{radar?.window_hours ? 'خلال ' + radar.window_hours + ' ساعة' : 'من الرادار'}</em></article>
+            <article><span className="cc-metric-icon green">◎</span><small>موضوعات متعددة المصادر</small><b>{radar?.counts.multi_source_topics ?? '—'}</b><em>أكثر من مصدر للخبر نفسه</em></article>
         </div>
         <section className="cc-news-section">
-            <div className="cc-news-heading"><div><span className="cc-section-kicker">MONITORING NETWORK</span><h2>شبكة الرصد الإعلامي</h2><p>مسارات منفصلة، ومخرجات موجهة لكل مشروع حسب اختصاصه.</p></div><div className="cc-news-count">{visible.length} <small>مسارات</small></div></div>
-            <div className="cc-news-tools"><div className="cc-news-filters">{['الكل','محلي','سياسي','اقتصادي','عام','مقيد'].map(x => <button type="button" key={x} className={filter===x?'active':''} onClick={()=>setFilter(x)}>{x}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث داخل مسارات الرصد..." aria-label="بحث مسارات الرصد"/></div>
-            <div className="cc-news-streams">{visible.map(x=><article className="cc-news-stream" key={x.name}><div className="cc-stream-top"><span className="cc-stream-icon">{x.icon}</span><span className={'cc-stream-state '+x.tone}>{x.status}</span></div><h3>{x.name}</h3><p>{x.scope}</p><div className="cc-stream-foot"><span>وجهة تحريرية</span><b>{x.target}</b></div></article>)}</div>
-            {visible.length===0 && <div className="cc-empty">لا توجد مسارات تطابق البحث.</div>}
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">GOLD &amp; MARKETS</span><h2>أسعار الذهب الآن</h2><p>من ملف أسعار مِرصد المنشور تلقائيًا، بالجنيه المصري للجرام.</p></div><div className="cc-news-count">{gold?.confirmed ? 'مؤكد' : 'قيد التأكيد'}</div></div>
+            <div className="cc-gold">
+                {['24', '21', '18'].map((k) => { const row = gold?.karat?.[k]; return <div className="cc-gold-cell" key={k}><small>عيار {k}</small><b>{row ? row.sell.toLocaleString('en-US') : '—'}</b><em>{row ? 'شراء ' + row.buy.toLocaleString('en-US') + ' ج' : 'غير متاح'}</em></div>; })}
+                <div className="cc-gold-cell"><small>الجنيه الذهب</small><b>{gold?.pound ? gold.pound.toLocaleString('en-US') : '—'}</b><em>ج.م</em></div>
+                <div className="cc-gold-cell"><small>أونصة الذهب</small><b>{gold?.ounceUsd ? gold.ounceUsd.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—'}</b><em>دولار</em></div>
+                <div className="cc-gold-cell"><small>دولار الصاغة</small><b>{gold?.usdEgp ? gold.usdEgp.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</b><em>جنيه</em></div>
+            </div>
+            <p className="cc-note">{gold ? 'آخر تحديث للأسعار ' + timeShort(gold.updatedAt) + (gold.silver999 ? ' · الفضة 999: ' + gold.silver999.toLocaleString('en-US') + ' ج' : '') : 'لم تصل أسعار الذهب بعد.'}</p>
+        </section>
+        <section className="cc-news-section">
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">MIRSAD NEWSROOM</span><h2>أخبار مِرصد الآن</h2><p>أحدث ما وصل إلى منصة مِرصد، بترتيب الأحدث أولًا.</p></div><div className="cc-news-count">{shown.length} <small>خبر</small></div></div>
+            <div className="cc-news-tools"><div className="cc-news-filters">{categories.map((x) => <button type="button" key={x} className={cat === x ? 'active' : ''} onClick={() => setCat(x)}>{x}</button>)}</div></div>
+            <div className="cc-feed">
+                {shown.length === 0 && <div className="cc-empty">{data ? 'لا أخبار في هذا التصنيف.' : 'جارٍ تحميل الأخبار…'}</div>}
+                {shown.map((n) => <article className="cc-feed-item" key={n.id}>
+                    <h4>{n.title}</h4>
+                    {n.body && <p>{n.body.slice(0, 180)}{n.body.length > 180 ? '…' : ''}</p>}
+                    <div className="cc-feed-meta"><span className="cc-src">{n.src}</span><span>·</span><span>{n.cat}</span><span>·</span><span>{timeAgo(n.at)}</span>{n.url && <a href={n.url} target="_blank" rel="noreferrer noopener">المصدر ↗</a>}</div>
+                </article>)}
+            </div>
+        </section>
+        <section className="cc-news-section">
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">RADAR SIGNALS</span><h2>إشارات الرادار</h2><p>موضوعات مجمّعة من مصادر متعددة، مرتبة بحسب آخر نشاط.</p></div><div className="cc-news-count">{radar?.counts.items ?? '—'} <small>منشور</small></div></div>
+            <div className="cc-feed">
+                {topics.length === 0 && <div className="cc-empty">{data ? 'لا موضوعات في النافذة الحالية.' : 'جارٍ تحميل الرادار…'}</div>}
+                {topics.map((t) => { const first = (t.items || [])[0]; return <article className="cc-feed-item" key={t.id}>
+                    <h4>{t.title}</h4>
+                    {t.summary && <p>{t.summary}</p>}
+                    <div className="cc-feed-meta">
+                        <span className="cc-src">{t.source_count || 1} مصدر</span><span>·</span>
+                        <span>{t.item_count || 1} منشور</span><span>·</span>
+                        <span>{t.trend_state_label || t.category || 'مرصود'}</span><span>·</span>
+                        <span>{timeAgo(t.last_activity_at)}</span>
+                        {first?.url && <a href={first.url} target="_blank" rel="noreferrer noopener">{first.source_name || 'المصدر'} ↗</a>}
+                    </div>
+                </article>; })}
+            </div>
+        </section>
+        <section className="cc-news-section">
+            <div className="cc-news-heading"><div><span className="cc-section-kicker">MONITORING NETWORK</span><h2>شبكة الرصد</h2><p>المصادر الفعلية المتصلة بشبكة الرادار وحجم ما وصل منها في آخر 24 ساعة.</p></div><div className="cc-news-count">{sourcesTotal || '—'} <small>مصدر</small></div></div>
+            <div className="cc-srcs">
+                {(radar?.sources || []).map((s) => <div className={'cc-src' + ((s.status || 'active') !== 'active' ? ' off' : '')} key={s.key}>
+                    <b>{s.name}</b><span>{s.items_24h ?? 0}</span>
+                </div>)}
+                {!radar && <div className="cc-empty">جارٍ تحميل شبكة المصادر…</div>}
+            </div>
+            {radar && <p className="cc-note">الرادار أُنشئ في {timeShort(radar.generated_at)} · {radar.counts.sources_failed} مصدر فاشل من {sourcesTotal}.</p>}
         </section>
         <section className="cc-news-section">
             <div className="cc-news-heading"><div><span className="cc-section-kicker">INTELLIGENCE CYCLE</span><h2>من الإشارة إلى القرار</h2><p>مسار عمل موحد يحول تدفق الأخبار إلى معرفة قابلة للاستخدام.</p></div></div>
-            <div className="cc-news-flow">{stages.map((x,i)=><div className="cc-flow-step" key={x[0]}><span>{x[0]}</span><b>{x[1]}</b><small>{x[2]}</small>{i!==stages.length-1&&<i>←</i>}</div>)}</div>
+            <div className="cc-news-flow">{STAGES_VIEW.map((x, i) => <div className="cc-flow-step" key={x[0]}><span>{x[0]}</span><b>{x[1]}</b><small>{x[2]}</small>{i !== STAGES_VIEW.length - 1 && <i>←</i>}</div>)}</div>
         </section>
-        <section className="cc-news-guard"><div className="cc-guard-symbol">⚑</div><div><b>ضوابط الدقة والصلاحيات</b><p>كل معلومة مرتبطة بمصدر وتوقيت. نفرّق بين الخبر المؤكد والإشارة والتحليل والتوقع. التنبؤ احتمالي وليس حقيقة. توصيات الرصد لا تنشر تلقائيًا، وتظل موافقات وصلاحيات كل صفحة مستقلة كما اعتمدها المستخدم.</p></div><span>ثقة قبل السرعة</span></section>
-        <p className="cc-news-disclaimer">تنبيه تشغيلي: هذه واجهة وتجهيزات الوحدة فقط. لا توجد حاليًا مصادر أخبار حية متصلة، لذلك لا تعرض أرقامًا أو تنبؤات مصطنعة.</p>
+        <section className="cc-news-guard"><div className="cc-guard-symbol">⚑</div><div><b>ضوابط الدقة والصلاحيات</b><p>كل رقم هنا مصدره ظاهر مع توقيته: أخبار وأسعار مِرصد المنشورة تلقائيًا، وشبكة الرادار الشخصي. نفرّق بين الخبر المؤكد والإشارة والتحليل والتوقع. التنبؤ احتمالي وليس حقيقة. توصيات الرصد لا تنشر تلقائيًا، وتظل موافقات وصلاحيات كل صفحة مستقلة كما اعتمدها المستخدم.</p></div><span>ثقة قبل السرعة</span></section>
+        <p className="cc-news-disclaimer">مصادر الشاشة: {data ? 'مِرصد (أخبار + ذهب) والرادار الشخصي — آخر سحب ' + timeShort(data.fetchedAt) : 'جارٍ الاتصال…'}. عند انقطاع الشبكة تبقى آخر نسخة محفوظة ظاهرة بتوقيتها.</p>
     </div>;
 }
+const STAGES_VIEW: [string, string, string][] = [
+    ['01', 'التقاط الإشارة', 'رصد المصادر والكلمات المفتاحية'],
+    ['02', 'التحقق', 'تأكيد المصدر ومقارنة الروايات'],
+    ['03', 'التتبع', 'بناء خط زمني للتطورات'],
+    ['04', 'التحليل', 'قياس الانتشار والاتجاهات'],
+    ['05', 'استشراف', 'سيناريوهات واحتمالات مدعومة'],
+    ['06', 'التوجيه', 'توصية تحريرية حسب الصفحة'],
+];
 
 // ---------- Overview ----------
 function Overview({ d, k, now, insights, open, go }: any) {
@@ -250,7 +328,6 @@ function Overview({ d, k, now, insights, open, go }: any) {
     const maxD = Math.max(1, ...days.map((x) => x[1]));
     const facts = insights.filter((i: any) => ['نشاط'].includes(i.group) && i.sev !== 'معلومة' || i.sev === 'عالية').slice(0, 8);
     return <div className="cc-grid">
-        <p className="cc-hint">اسحب يمين وشمال للتنقل بين الأرقام ←→</p>
         <div className="cc-kpis">
             <Kpi label="مشاريع نشطة" value={k.activeProjects} onClick={() => go('projects')} />
             <Kpi label="مهام مفتوحة" value={k.openTasks} hint="تشمل بانتظار قرار ومتعثر" onClick={() => go('tasks')} />

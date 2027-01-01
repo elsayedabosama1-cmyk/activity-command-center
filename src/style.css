@@ -16,7 +16,7 @@
 .cc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cc-top { position: sticky; top: 0; z-index: 20; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: var(--bg); backdrop-filter: blur(14px); border-bottom: 1px solid var(--bd); flex-wrap: wrap; }
 .cc-burger { display: none; background: var(--sf); border: 1px solid var(--bd); border-radius: 12px; width: 40px; height: 40px; cursor: pointer; }
-.cc-search { position: relative; flex: 1; min-width: 200px; } .cc-search input { width: 100%; background: var(--sf); border: 1px solid var(--ds-border-control); border-radius: 14px; padding: 12px 16px; outline: none; } .cc-search input:focus { border-color: var(--cy); box-shadow:0 0 0 3px var(--ds-brand-soft); }
+.cc-search { position: relative; flex: 1; min-width: 200px; display: flex; align-items: center; } .cc-search input { display: block; width: 100%; background: var(--sf); border: 1px solid var(--ds-border-control); border-radius: 14px; padding: 12px 16px; outline: none; } .cc-search input:focus { border-color: var(--cy); box-shadow:0 0 0 3px var(--ds-brand-soft); }
 .cc-results { position: absolute; top: 46px; inset-inline: 0; max-height: 60vh; overflow: auto; background: var(--sf); border: 1px solid var(--bd); border-radius: 16px; padding: 8px; box-shadow:0 20px 50px var(--shadow-color); }
 .cc-results h4 { padding: 8px 8px; color: var(--cy); font-size:var(--ds-fs-xs); } .cc-results h4 i { color: var(--mu); font-style: normal; }
 .cc-results button { display: block; width: 100%; text-align: right; background: none; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; } .cc-results button:hover { background: var(--ds-brand-2-soft, var(--brand-2-soft)); } .cc-results small { display: block; color: var(--mu); }
@@ -150,3 +150,61 @@
 .cc-sec label{display:block;color:var(--mu);font-size:var(--ds-fs-xs);margin: 8px}
 .cc-sec .cc-row{flex-wrap:wrap;justify-content:flex-start;margin: 8px}
 .cc-sec .cc-row .cc-btn{min-height:42px}
+
+/* ===== شاشة الرصد الحية (v1.3.0) ===== */
+.cc-live-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--bd)}
+.cc-live-bar>div{display:flex;flex-direction:column;gap:2px;flex:1 1 200px;min-width:0}
+.cc-live-bar b{font-size:var(--ds-fs-sm)}
+.cc-live-bar small{color:var(--mu);font-size:var(--ds-fs-xs)}
+.cc-live-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ds-success);box-shadow:0 0 10px var(--ds-success)}
+.cc-live-dot.warn{background:var(--ds-warning);box-shadow:0 0 10px var(--ds-warning)}
+.cc-feed{display:grid;gap:10px}
+.cc-feed-item{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--bd);border-radius:14px;background:var(--surface-2)}
+.cc-feed-item h4{font-size:var(--ds-fs-body);line-height:1.5}
+.cc-feed-item p{color:var(--mu);font-size:var(--ds-fs-xs);line-height:1.6}
+.cc-feed-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:var(--ds-fs-xs);color:var(--mu)}
+.cc-feed-meta .cc-src{color:var(--cy);font-weight:600}
+.cc-feed-meta a{color:var(--cy);text-decoration:none}
+.cc-gold{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
+.cc-gold-cell{padding:12px 10px;border-radius:14px;border:1px solid var(--bd);background:var(--surface-2);text-align:center;display:grid;gap:2px}
+.cc-gold-cell small{color:var(--mu);font-size:var(--ds-fs-xs)}
+.cc-gold-cell b{font-size:var(--ds-fs-h2);color:var(--ds-warning);font-variant-numeric:tabular-nums}
+.cc-gold-cell em{font-style:normal;font-size:var(--ds-fs-xs);color:var(--mu)}
+.cc-srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.cc-src{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--bd);font-size:var(--ds-fs-xs)}
+.cc-src b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-src span{color:var(--cy);font-variant-numeric:tabular-nums}
+.cc-src.off{opacity:.55}
+
+/* ===== صقل شاشة الموبايل (v1.3.0) ===== */
+.ph .cc-kpis{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;overflow:visible;padding:0;scroll-snap-type:none}
+.ph .cc-kpi{flex:none;min-height:0;padding:14px;align-items:flex-start;text-align:right;justify-content:flex-start;gap:2px}
+.ph .cc-kpi-l{font-size:var(--ds-fs-xs)}
+.ph .cc-kpi-v{font-size:var(--ds-fs-h1)}
+.ph .cc-kpi-h{font-size:11px;line-height:1.45}
+.ph .cc-hint{display:none!important}
+.ph .cc-body{padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
+.ph .cc-top{padding:calc(8px + env(safe-area-inset-top)) 10px 8px;gap:8px;flex-wrap:nowrap}
+.ph .cc-burger{width:44px;height:44px;min-height:44px;flex:none;font-size:18px}
+.ph .cc-search{min-width:0}
+.ph .cc-search input{height:44px;min-height:44px;padding:0 12px;font-size:15px;line-height:42px}
+.ph .cc-top-r{flex:none;gap:6px}
+.ph .cc-top-r .cc-chip{min-height:36px;height:36px;padding:0 10px;margin:0;font-size:12px;display:inline-flex;align-items:center}
+.ph .cc-bottom{padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+.ph .cc-bottom button{min-height:52px;max-height:52px;font-size:11px;line-height:1.15;padding:4px 2px;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;gap:2px;justify-content:center}
+.ph .cc-bottom button>span{font-size:19px;line-height:1}
+.ph .cc-gold{grid-template-columns:1fr 1fr}
+.ph .cc-srcs{grid-template-columns:1fr}
+.ph .cc-news-tools{flex-direction:column;align-items:stretch}
+.ph .cc-feed-item h4{font-size:var(--ds-fs-sm)}
+.cc-recalc-i{display:none}
+.ph .cc-recalc{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+.ph .cc-recalc .cc-recalc-i{display:inline}
+.ph .cc-recalc .cc-recalc-t{display:none}
+.ph .cc-search{flex:1 1 auto}
+.ph .cc-news-status{color:var(--ds-success)}
+.ph .cc-news-status .cc-status-dot{background:var(--ds-success);box-shadow:0 0 12px var(--ds-success)}
+.ph .cc-news-hero h1{font-size:26px;letter-spacing:-.5px}
+.ph .cc-news-hero-meta{gap:10px;margin:14px 0 0}
+.ph .cc-news-status{margin:14px 0 0}
+.ph .cc-news-hero-copy>p{font-size:var(--ds-fs-sm);line-height:1.7}
