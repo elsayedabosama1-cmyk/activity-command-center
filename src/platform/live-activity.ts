@@ -2,8 +2,9 @@
 // أي مشروع مالوش مصدر حي هنا، الواجهة بتشيل سطر «آخر نشاط» بتاعه بدل ما تعرض تاريخ قديم.
 const GH = 'https://api.github.com/repos/';
 const NEWS_URL = 'https://elsayedabosama3.github.io/mirsad-news/data/news.json';
+const YT_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/youtube.json';
 
-export type ProjectActivity = { at: string; label: string; source: string; url: string };
+export type ProjectActivity = { at: string; label: string; source: string; url: string; title?: string; empty?: boolean };
 export type ActivityMap = Record<string, ProjectActivity>;
 
 type Rule = { projectId: string; label: string; source: string; url: string; fetch: () => Promise<string | null> };
@@ -50,6 +51,23 @@ export const ACTIVITY_RULES: Rule[] = [
     { projectId: 'P11', label: 'آخر تحديث على GitHub', source: 'activity-command-center', url: 'https://github.com/elsayedabosama1-cmyk/activity-command-center', fetch: ghPushed('elsayedabosama1-cmyk/activity-command-center') },
 ];
 
+// قناة يوتيوب مرصد الاقتصادية: الـRSS مبيسمحش بـCORS، فسحب الـRSS بيتم في GitHub Action
+// وبيتكتب في data/youtube.json، والتطبيق بيقراه من raw.githubusercontent (CORS مفتوح).
+async function youtubeLatest(): Promise<ProjectActivity | null> {
+    try {
+        const d = await getJson(YT_URL);
+        const vids: any[] = Array.isArray(d?.videos) ? d.videos : [];
+        const handle = d?.channel?.handle || '@mirsad.economy';
+        if (!vids.length) return { at: '', label: 'القناة متربطة — مفيش فيديوهات منشورة', source: 'youtube.com/' + handle, url: 'https://www.youtube.com/' + handle, empty: true };
+        const first = vids.slice().sort((a, b) => Date.parse(b.published) - Date.parse(a.published))[0];
+        const at = iso(first?.published);
+        if (!at) return null;
+        return { at, label: 'آخر فيديو على يوتيوب', source: 'youtube.com/' + handle, url: String(first?.url || 'https://www.youtube.com/' + handle), title: String(first?.title || '') };
+    } catch {
+        return null;
+    }
+}
+
 export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors: string[] }> {
     const map: ActivityMap = {};
     const errors: string[] = [];
@@ -65,6 +83,8 @@ export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors
             errors.push('مصدر ' + r.projectId + ': ' + (e instanceof Error ? e.message : 'فشل'));
         }
     }));
+    const yt = await youtubeLatest();
+    if (yt) map['P17'] = yt;
     return { map, errors };
 }
 

@@ -1,0 +1,50 @@
+name: YouTube feed sync
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull channel RSS into data/youtube.json
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import re, json, urllib.request, datetime
+          CH = 'UC_AaGEyOmpe8bmDF1iQDRkg'
+          url = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CH
+          req = urllib.request.Request(url, headers={'user-agent': 'acc-feed/1.0'})
+          xml = urllib.request.urlopen(req, timeout=30).read().decode('utf-8')
+          entries = re.findall(r'<entry>(.*?)</entry>', xml, re.S)
+          vids = []
+          for e in entries[:10]:
+              title = re.search(r'<title>(.*?)</title>', e, re.S).group(1)
+              pub = re.search(r'<published>(.*?)</published>', e).group(1)
+              vid = re.search(r'<yt:videoId>(.*?)</yt:videoId>', e).group(1)
+              vids.append({'id': vid, 'title': title, 'published': pub,
+                           'url': 'https://www.youtube.com/watch?v=' + vid})
+          out = {
+              'channel': {'name': 'مرصد', 'handle': '@mirsad.economy', 'id': CH,
+                          'url': 'https://www.youtube.com/@mirsad.economy'},
+              'generated_at': datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z'),
+              'count': len(entries),
+              'videos': vids,
+              'source': url,
+          }
+          open('data/youtube.json', 'w', encoding='utf-8').write(json.dumps(out, ensure_ascii=False, indent=1))
+          print('entries', len(entries))
+          PYCODE
+      - name: Commit if changed
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/youtube.json
+          git diff --quiet --cached || git commit -m "youtube: تحديث آخر فيديوهات القناة"
+          git push

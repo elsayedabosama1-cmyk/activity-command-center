@@ -414,7 +414,10 @@ function Overview({ d, k, now, insights, open, go }: any) {
 // ---------- Projects ----------
 function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
     const staleData = isStale(d.generatedAt, now);
-    const liveLine = (id: string) => { const a = activity?.[id]; if (!a) return null; const st = isStale(a.at, now); return <small className={'cc-live-act' + (st ? ' old' : '')}>آخر نشاط: {fmtDate(a.at)} · {a.label}{st ? ' (المصدر نفسه مافيهوش نشاط أحدث)' : ''}</small>; };
+    const liveLine = (id: string) => { const a = activity?.[id]; if (!a) return null;
+        if (a.empty) return <small className="cc-live-act old">{a.label}</small>;
+        const st = isStale(a.at, now);
+        return <small className={'cc-live-act' + (st ? ' old' : '')}>آخر نشاط: {fmtDate(a.at)} · {a.label}{a.title ? ' — ' + a.title.slice(0, 70) : ''}{a.url && a.title ? <> · <a href={a.url} target="_blank" rel="noreferrer noopener">افتح ↗</a></> : null}{st ? ' (المصدر نفسه مافيهوش نشاط أحدث)' : ''}</small>; };
     const p = d.projects.find((x: Rec) => x.id === proj);
     const card = (x: Rec) => { const s = projectStats(d, x, now); return <button type="button" key={x.id} className="cc-card cc-proj" onClick={() => setProj(x.id)}>
         <div className="cc-row"><b>{x.name}</b><Badge s={x.status} /></div><div className="cc-prog"><i style={{ width: s.pct + '%' }} /></div>
