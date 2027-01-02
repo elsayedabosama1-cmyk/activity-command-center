@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -100,18 +102,19 @@ fun StatusPill(text: String, tone: Tone) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilterRow(
     options: List<Pair<String, String>>,
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    LazyRow(
+    // الفلاتر بتتلف على أكتر من سطر بدل ما تتقطع عند حد الشاشة على الموبايل
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 0.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(options.size) { i ->
-            val (label, count) = options[i]
+        options.forEach { (label, count) ->
             FilterChip(
                 selected = label == selected,
                 onClick = { onSelect(label) },
