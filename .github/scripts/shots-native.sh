@@ -42,6 +42,16 @@ for t in home projects tasks engagement assistant more; do
     sleep 5
   done
 done
+# لقطة شاشة «عن التطبيق»: بننزل لآخر «المزيد» عشان الشعار الكامل يبان
+adb shell am force-stop com.commandcenter.nativeapp >/dev/null 2>&1 || true
+adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab more >/dev/null 2>&1 || true
+sleep 10
+adb shell input swipe 540 1300 540 300 300 >/dev/null 2>&1 || true
+sleep 2
+adb shell input swipe 540 1300 540 300 300 >/dev/null 2>&1 || true
+sleep 3
+adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}about.png" || true
+
 # لقطات تثبت الأيقونة على الجهاز نفسه: الشاشة الرئيسية + شاشة التطبيقات الأخيرة
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 sleep 6
