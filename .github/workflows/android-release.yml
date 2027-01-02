@@ -82,7 +82,7 @@ jobs:
       - name: Gate - certificate fingerprint must match published 2.2.0 key
         run: |
           set -euo pipefail
-          EXPECTED="32776728BDACECAEE888BE7BC52F69BEAC137AF0436A2566BB2394F5CCF8C64B"
+          EXPECTED="32776728BDACECAFE888BE7BC52F69BEAC137AF0436A2566BB2394F5CCF8C64B"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           GOT=$("$BT/apksigner" verify --print-certs out/command-center-signed.apk \
                 | grep -m1 -i "certificate SHA-256 digest" \
