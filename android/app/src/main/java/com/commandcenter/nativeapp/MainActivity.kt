@@ -52,22 +52,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // اللقطة الآلية بتفتح تاب معيّن بالاسم: adb shell am start ... -e tab engagement
         val startTab = Tab.entries.firstOrNull { it.key == intent?.getStringExtra("tab") } ?: Tab.HOME
-        val prefs = getSharedPreferences("cc_settings", MODE_PRIVATE)
         setContent {
-            var dark by remember { mutableStateOf(prefs.getBoolean("dark_theme", true)) }
-            CommandCenterTheme(dark = dark) {
+            // الثيم بقى مسؤول عن نفسه: غامق افتراضي، والفاتح اختيار محفوظ (ThemeMode).
+            CommandCenterTheme {
                 // التطبيق عربي: اتجاه التخطيط من اليمين مهما كانت لغة الجهاز،
                 // فالـNavigationRail يقف على اليمين (بداية السطر) مش الشمال.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(modifier = Modifier.fillMaxSize()) {
-                        AppShell(
-                            startTab = startTab,
-                            darkTheme = dark,
-                            onDarkThemeChange = { on ->
-                                dark = on
-                                prefs.edit().putBoolean("dark_theme", on).apply()
-                            },
-                        )
+                        AppShell(startTab)
                     }
                 }
             }
@@ -76,7 +68,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppShell(startTab: Tab, darkTheme: Boolean, onDarkThemeChange: (Boolean) -> Unit) {
+private fun AppShell(startTab: Tab) {
     var tab by remember { mutableStateOf(startTab) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
@@ -92,7 +84,7 @@ private fun AppShell(startTab: Tab, darkTheme: Boolean, onDarkThemeChange: (Bool
                         )
                     }
                 }
-                Screen(tab, wide, darkTheme, onDarkThemeChange)
+                Screen(tab, wide)
             }
         } else {
             Scaffold(
@@ -109,19 +101,19 @@ private fun AppShell(startTab: Tab, darkTheme: Boolean, onDarkThemeChange: (Bool
                     }
                 },
             ) { inner ->
-                Screen(tab, wide, darkTheme, onDarkThemeChange, Modifier.padding(inner))
+                Screen(tab, wide, Modifier.padding(inner))
             }
         }
     }
 }
 
 @Composable
-private fun Screen(tab: Tab, wide: Boolean, darkTheme: Boolean, onDarkThemeChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier) {
     when (tab) {
         Tab.HOME -> HomeScreen(wide = wide)
         Tab.PROJECTS -> ProjectsScreen()
         Tab.TASKS -> TasksScreen()
         Tab.ENGAGEMENT -> EngagementScreen()
-        Tab.MORE -> MoreScreen(darkTheme, onDarkThemeChange)
+        Tab.MORE -> MoreScreen()
     }
 }
