@@ -67,19 +67,9 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -camera-back none -camera-front none
+          # لازم سطر واحد: الـrunner بينفّذ كل سطر من script كأمر sh منفصل، فالـloop متعدد الأسطر بيتقطع.
           script: |
-            set -e
-            mkdir -p "shots"
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            for tab in home projects tasks engagement more; do
-              adb shell am force-stop com.commandcenter.nativeapp || true
-              adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$tab"
-              sleep 5
-              adb exec-out screencap -p > "shots/${{ matrix.name }}-$tab.png"
-            done
-            adb shell wm size
-            adb shell wm density
-            ls -l shots
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk && mkdir -p shots && for tab in home projects tasks engagement more; do adb shell am force-stop com.commandcenter.nativeapp || true; adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab $tab; sleep 6; adb exec-out screencap -p > "shots/${{ matrix.name }}-$tab.png"; done; adb shell wm size; adb shell wm density; ls -l shots
 
       - uses: actions/upload-artifact@v4
         if: always()
