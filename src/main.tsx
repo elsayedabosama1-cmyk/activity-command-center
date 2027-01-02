@@ -20,4 +20,26 @@ applyPhone();
 addEventListener('resize', applyPhone);
 const mount = document.getElementById('root');
 if (!mount) throw new Error('Missing #root mount element');
+
+// كل رقم في الواجهة عربي-هندي، سواء رقم من عندنا أو رقم جوه نص جاي من مصدر خارجي
+// (عنوان فيديو، خبر، سعر). بيشتغل على نصوص الشجرة بس، وبيتخطى حقول الإدخال.
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const SKIP = new Set(['INPUT', 'TEXTAREA', 'SCRIPT', 'STYLE']);
+function arDigits(node: Node): void {
+  if (node.nodeType === 3) {
+    const t = node.nodeValue || '';
+    if (/[0-9]/.test(t)) node.nodeValue = t.replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+    return;
+  }
+  if (node.nodeType !== 1) return;
+  const el = node as HTMLElement;
+  if (SKIP.has(el.tagName) || el.hasAttribute('data-keep-digits')) return;
+  for (const child of Array.from(el.childNodes)) arDigits(child);
+}
+new MutationObserver((muts) => {
+  for (const m of muts) {
+    if (m.type === 'characterData') arDigits(m.target);
+    for (const n of Array.from(m.addedNodes)) arDigits(n);
+  }
+}).observe(mount, { childList: true, subtree: true, characterData: true });
 createRoot(mount).render(<React.StrictMode><App /></React.StrictMode>);

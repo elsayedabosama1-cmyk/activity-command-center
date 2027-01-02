@@ -53,7 +53,14 @@
 .cc-root a { color: var(--cy); }
 .cc-root a.cc-btn { color: var(--ds-on-brand); }
 .cc-rowbtn { display: flex; gap: 12px; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--bd); padding: 8px 4px; cursor: pointer; text-align: right; } .cc-rowbtn:hover { background: var(--ds-brand-2-soft, var(--brand-2-soft)); } .cc-rowbtn span, .cc-rowbtn small { color: var(--mu); } .cc-rowbtn b { flex: 1; font-weight: 500; }
-.cc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.cc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; align-items: start; }
+.cc-cards > .cc-wide { grid-column: 1 / -1; }
+@media (max-width: 640px) { .cc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cc-cards > .cc-wide { grid-column: 1 / -1; } }
+@media (min-width: 1024px) { .cc-cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+@media (min-width: 1440px) { .cc-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } }
+.cc-cards .cc-card { padding: 14px; min-width: 0; overflow-wrap: anywhere; }
+.cc-cards .cc-card b, .cc-cards .cc-card small { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .cc-cards .cc-card { padding: 10px; font-size: var(--ds-fs-sm); } .cc-cards .cc-card small { font-size: 11px; line-height: 1.5; } }
 .cc-proj { padding: 16px; text-align: right; cursor: pointer; display: flex; flex-direction: column; gap: 8px; } .cc-proj small { color: var(--mu); } .cc-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .cc-prog { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; } .cc-mini { display: flex; gap: 12px; flex-wrap: wrap; font-size:var(--ds-fs-xs); color: var(--tx); }
 .cc-facts { display: flex; gap: 16px; flex-wrap: wrap; color: var(--mu); }
@@ -258,3 +265,17 @@
 .cc-now li:last-child{border-bottom:0}
 .cc-now small{color:var(--mu);font-size:var(--ds-fs-xs);white-space:nowrap}
 .cc-now a{color:var(--cy);text-decoration:none}
+
+/* شبكة أعمدة في وضع الموبايل كذلك: عمودين للكروت الصغيرة، وعرض كامل للعناصر الطويلة */
+.ph .cc-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)) !important; }
+.ph .cc-cards > .cc-wide { grid-column: 1 / -1 !important; }
+@media (max-width: 640px) {
+  .ph .cc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .ph .cc-cards .cc-card { padding: 10px; }
+  .ph .cc-cards .cc-card small { font-size: 11px; line-height: 1.5; }
+}
+@media (min-width: 1024px) {
+  .ph .cc-cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; }
+}
+.cc-stats { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.cc-stats span { white-space: nowrap; color: var(--mu); font-size: var(--ds-fs-xs); }

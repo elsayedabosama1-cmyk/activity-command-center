@@ -656,16 +656,17 @@ function Engagement() {
                 <div className="cc-note">آخر سحب فيسبوك: {fbAt ? formatFetched(fbAt) : 'مفيش سحب ناجح'}</div>
                 <div className="cc-note" style={{ marginBottom: 8 }}>آخر سحب يوتيوب: {data.youtube && data.youtube.fetched_at ? formatFetched(data.youtube.fetched_at) : 'مفيش سحب ناجح'}</div>
             </>; })()}
-            {(best || worst) && <div className="cc-card">
+            {(best || worst) && <div className="cc-card cc-wide">
                 <b>آخر ٧ أيام</b>
-                {best && <div><small>الأقوى: {best.p.name} · إجمالي تفاعل {num(best.e)} (لايك {num(best.p.week?.likes)} · كومنت {num(best.p.week?.comments)} · شير {num(best.p.week?.shares)})</small></div>}
-                {worst && best && worst.p.page_id !== best.p.page_id && <div><small>الأضعف: {worst.p.name} · إجمالي تفاعل {num(worst.e)} (لايك {num(worst.p.week?.likes)} · كومنت {num(worst.p.week?.comments)} · شير {num(worst.p.week?.shares)})</small></div>}
+                {best && <div><small>الأقوى: {best.p.name}</small><div className="cc-stats"><span>إجمالي تفاعل {num(best.e)}</span><span>لايك {num(best.p.week?.likes)}</span><span>كومنت {num(best.p.week?.comments)}</span><span>شير {num(best.p.week?.shares)}</span></div></div>}
+                {worst && best && worst.p.page_id !== best.p.page_id && <div><small>الأضعف: {worst.p.name}</small><div className="cc-stats"><span>إجمالي تفاعل {num(worst.e)}</span><span>لايك {num(worst.p.week?.likes)}</span><span>كومنت {num(worst.p.week?.comments)}</span><span>شير {num(worst.p.week?.shares)}</span></div></div>}
             </div>}
-            <div className="cc-grid">
+            <div className="cc-cards">
                 {pages.map((p) => <div key={p.page_id} className="cc-card">
                     <b>{p.name}</b>
                     {typeof p.followers === 'number' && <div><small>متابعين: {num(p.followers)}</small></div>}
-                    {p.week && <div><small>آخر ٧ أيام ({num(p.week.posts)} بوست): لايك {num(p.week.likes)} · كومنت {num(p.week.comments)} · شير {num(p.week.shares)} · إجمالي تفاعل {num(engagementOf(p.week))}</small></div>}
+                    {p.week && <small>آخر ٧ أيام ({num(p.week.posts)} بوست)</small>}
+                    {p.week && <div className="cc-stats"><span>لايك {num(p.week.likes)}</span><span>كومنت {num(p.week.comments)}</span><span>شير {num(p.week.shares)}</span><span>إجمالي تفاعل {num(engagementOf(p.week))}</span></div>}
                     {p.fetched_at && <small>سحب: {formatFetched(p.fetched_at)}</small>}
                     {p.followers_error && <small className="cc-err">المتابعين مش متاحين من المصدر دلوقتي</small>}
                 </div>)}
@@ -673,12 +674,12 @@ function Engagement() {
         </Sec>
         <Sec title={`يوتيوب (${ar(videos.length)} فيديو)`}>
             {subs ? <p className="cc-note">مشتركين القناة: {ar(subs)}، كما هو مكتوب في صفحة القناة.</p> : <p className="cc-note">عدد المشتركين مش ظاهر من المصدر دلوقتي، فمش بيتعرض.</p>}
-            {(vBest || vWorst) && <div className="cc-card">
+            {(vBest || vWorst) && <div className="cc-card cc-wide">
                 <b>آخر ٧ أيام (بالفيديوهات المنشورة)</b>
                 {vBest && <div><small>الأقوى: {ar(vBest.title || '')} · {num(vBest.views)} مشاهدة</small></div>}
                 {vWorst && vBest && vWorst.id !== vBest.id && <div><small>الأضعف: {ar(vWorst.title || '')} · {num(vWorst.views)} مشاهدة</small></div>}
             </div>}
-            <div className="cc-grid">
+            <div className="cc-cards">
                 {videos.map((v) => <div key={v.id} className="cc-card">
                     <a href={v.url} target="_blank" rel="noreferrer"><b>{ar(v.title || v.id)}</b></a>
                     {typeof v.views === 'number' && <div><small>مشاهدات: {num(v.views)}</small></div>}
