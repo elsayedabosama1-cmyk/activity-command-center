@@ -1,16 +1,21 @@
 package com.commandcenter.nativeapp.feature.home
 
+import com.commandcenter.nativeapp.data.EmptyTaskStore
+import com.commandcenter.nativeapp.data.TaskStore
 import com.commandcenter.nativeapp.ui.arGroup
 
 // لقطة من سجل التطبيق نفسه (src/data.ts، مولّدة ٢٠٢٦-١٢-٠٤).
 // السجلات هنا حالة كل مشروع وحالة كل مهمة وتاريخ استحقاقها — والأرقام في الكروت
-// بتتحسب منها وقت التشغيل، مش مكتوبة بأيدينا. لما طبقة البيانات تجيب مصدر حي،
-// الدالة kpis() هي المكان الوحيد اللي بيتغيّر.
-internal object HomeSeed {
+// بتتحسب منها وقت التشغيل، مش مكتوبة بأيدينا، وبتُستخدم كبذرة أول تشغيل بس:
+// أول ما مخزن المهام يبقى فيه بيانات، kpis(now, store) بتقرا منه وتتجاهلها.
+// نقطة الوصل الوحيدة مع مخزن المهام (محور ٣ بيسند المخزن الحقيقي هنا).
+// الرئيسية بتقرا الأرقام من المخزن لو فيه بيانات، وبترجع للبذرة لو لسه فاضي.
+internal object HomeStoreRef {
+    @Volatile
+    var store: TaskStore = EmptyTaskStore
+}
 
-    // مخزن المهام الحقيقي (محور ٣) لسه ما وصلش: الأرقام دي بذرة أول تشغيل،
-    // والشاشة بتقول كده. أول ما المخزن يتوصل، الدالة دي هي اللي بتتغيّر.
-    const val SYNCED = false
+internal object HomeSeed {
 
     const val RECORD_ISO = "2026-12-04T23:01:35.074Z"
 
@@ -103,8 +108,48 @@ internal object HomeSeed {
 
     fun recordMillis(): Long = HomeTime.parseIso(RECORD_ISO) ?: 0L
 
+    // الأرقام من مخزن المهام لو فيه بيانات فعلية؛ غير كده بذرة أول تشغيل.
+    // القيمة التانية بتقول للمستخدم هل الأرقام متزامنة ولا لأ.
+    fun kpis(now: Long, store: TaskStore): Pair<List<KpiCard>, Boolean> {
+        val all = store.all()
+        if (all.isNotEmpty()) {
+            val open = store.open().size.toLong()
+            val done = store.completedCount().toLong()
+            val overdue = store.overdue(now).size.toLong()
+            val withDue = all.any { it.dueAt != null }
+            return listOf(
+                projectCard(),
+                KpiCard(
+                    label = "مهام مفتوحة",
+                    value = open,
+                    hint = "شغّالة أو مستنية قرار",
+                    tone = KpiTone.WARN,
+                ),
+                KpiCard(
+                    label = "مهام مكتملة",
+                    value = done,
+                    hint = "من " + arGroup(all.size.toLong()) + " مهمة",
+                    tone = KpiTone.GOOD,
+                ),
+                KpiCard(
+                    label = "مهام متأخرة",
+                    value = overdue,
+                    hint = if (withDue) "فات موعد استحقاقها" else "مفيش تواريخ استحقاق مسجّلة",
+                    tone = if (overdue > 0L) KpiTone.BAD else KpiTone.NEUTRAL,
+                ),
+            ) to true
+        }
+        return kpis(now) to false
+    }
+
+    private fun projectCard(): KpiCard = KpiCard(
+        label = "مشاريع نشطة",
+        value = projectStatuses.count { it == "نشط" }.toLong(),
+        hint = "من " + arGroup(projectStatuses.size.toLong()) + " مشروع مسجّل",
+        tone = KpiTone.NEUTRAL,
+    )
+
     fun kpis(now: Long): List<KpiCard> {
-        val activeProjects = projectStatuses.count { it == "نشط" }.toLong()
         val openTasks = tasks.count { openStatuses.contains(it.status) }.toLong()
         val doneTasks = tasks.count { it.status == "مكتمل" }.toLong()
         val overdue = tasks.count { t ->
@@ -114,12 +159,7 @@ internal object HomeSeed {
         val withDue = tasks.any { HomeTime.parseIso(it.due) != null }
 
         return listOf(
-            KpiCard(
-                label = "مشاريع نشطة",
-                value = activeProjects,
-                hint = "من " + arGroup(projectStatuses.size.toLong()) + " مشروع مسجّل",
-                tone = KpiTone.NEUTRAL,
-            ),
+            projectCard(),
             KpiCard(
                 label = "مهام مفتوحة",
                 value = openTasks,
