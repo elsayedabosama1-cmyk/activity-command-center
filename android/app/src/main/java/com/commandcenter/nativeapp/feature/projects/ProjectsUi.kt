@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.commandcenter.nativeapp.ui.LocalDarkTheme
 import com.commandcenter.nativeapp.feature.projects.data.PJ_ACTIVE
 import com.commandcenter.nativeapp.feature.projects.data.PJ_CLOSED
 import com.commandcenter.nativeapp.feature.projects.data.PJ_HOLD
@@ -43,7 +44,6 @@ import com.commandcenter.nativeapp.feature.projects.data.ST_DONE
 import com.commandcenter.nativeapp.feature.projects.data.ST_OPEN
 import com.commandcenter.nativeapp.feature.projects.data.ST_STUCK
 import com.commandcenter.nativeapp.feature.projects.data.ST_UNSURE
-import androidx.compose.foundation.isSystemInDarkTheme
 
 // الشاشات دي عربية بالكامل، فاتجاهها من اليمين للشمال مهما كانت لغة الجهاز.
 @Composable
@@ -73,7 +73,7 @@ fun toneForTask(status: String): Tone = when (status) {
 
 @Composable
 private fun toneColors(tone: Tone): Pair<Color, Color> {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalDarkTheme.current
     return when (tone) {
         Tone.GOOD -> if (dark) Color(0xFF9BE8A8) to Color(0xFF16351D) else Color(0xFF17601F) to Color(0xFFDCF2DE)
         Tone.INFO -> if (dark) Color(0xFF9BD8F5) to Color(0xFF0E2E3F) else Color(0xFF0B4F71) to Color(0xFFDCEEF9)
