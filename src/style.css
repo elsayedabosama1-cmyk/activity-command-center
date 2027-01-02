@@ -253,3 +253,8 @@
 .cc-help-body{display:grid;gap:10px;padding:0 14px 14px;font-size:var(--ds-fs-xs);line-height:1.8;color:var(--ds-text)}
 .cc-help-faq{border-top:1px solid var(--bd);padding-top:8px}
 .cc-help-faq p{color:var(--mu);margin-top:4px}
+.cc-now{display:grid;gap:2px}
+.cc-now li{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--bd);font-size:var(--ds-fs-sm)}
+.cc-now li:last-child{border-bottom:0}
+.cc-now small{color:var(--mu);font-size:var(--ds-fs-xs);white-space:nowrap}
+.cc-now a{color:var(--cy);text-decoration:none}

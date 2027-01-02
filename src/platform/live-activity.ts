@@ -8,7 +8,7 @@ const bust = () => '?v=' + Math.floor(Date.now() / 300000);
 const YT_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/youtube.json';
 const FB_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/facebook.json';
 
-export type ProjectActivity = { at: string; label: string; source: string; url: string; title?: string; empty?: boolean };
+export type ProjectActivity = { at: string; label: string; source: string; url: string; title?: string; empty?: boolean; fetchedAt?: string };
 export type ActivityMap = Record<string, ProjectActivity>;
 
 type Rule = { projectId: string; label: string; source: string; url: string; fetch: () => Promise<string | null> };
@@ -66,7 +66,7 @@ async function youtubeLatest(): Promise<ProjectActivity | null> {
         const first = vids.slice().sort((a, b) => Date.parse(b.published) - Date.parse(a.published))[0];
         const at = iso(first?.published);
         if (!at) return null;
-        return { at, label: 'آخر فيديو على يوتيوب', source: 'youtube.com/' + handle, url: String(first?.url || 'https://www.youtube.com/' + handle), title: String(first?.title || '') };
+        return { at, label: 'آخر فيديو على يوتيوب', source: 'youtube.com/' + handle, url: String(first?.url || 'https://www.youtube.com/' + handle), title: String(first?.title || ''), fetchedAt: iso(d?.generated_at) || undefined };
     } catch {
         return null;
     }
@@ -83,13 +83,20 @@ async function facebookPages(): Promise<ActivityMap> {
             const rec = pages[pid] || {};
             const name = String(rec.name || 'صفحة فيسبوك');
             if (rec.status === 'ok' && rec.post_at) {
-                map[pid] = { at: iso(rec.post_at) || '', label: 'آخر بوست على فيسبوك — ' + name, source: 'facebook.com', url: String(rec.url || ''), title: String(rec.text || '') };
+                map[pid] = { at: iso(rec.post_at) || '', label: 'آخر بوست على فيسبوك — ' + name, source: 'facebook.com', url: String(rec.url || ''), title: String(rec.text || ''), fetchedAt: iso(rec.fetched_at) || iso(d?.generated_at) || undefined };
             } else if (rec.status === 'empty') {
                 map[pid] = { at: '', label: 'الصفحة متربطة — مفيش نشاط مسجّل', source: 'facebook.com', url: '', empty: true };
             }
         }
     } catch { /* الملف لسه مش موجود: نسيبه بدون مصدر بدل ما نخترع تاريخ */ }
     return map;
+}
+
+async function githubDataAt(): Promise<string | undefined> {
+    try {
+        const d = await getJson('https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/github.json' + bust());
+        return iso(d?.generated_at) || undefined;
+    } catch { return undefined; }
 }
 
 export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors: string[] }> {
@@ -107,6 +114,8 @@ export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors
             errors.push('مصدر ' + r.projectId + ': ' + (e instanceof Error ? e.message : 'فشل'));
         }
     }));
+    const ghAt = await githubDataAt();
+    if (ghAt) for (const k of Object.keys(map)) if (map[k].label === 'آخر تحديث على GitHub') map[k].fetchedAt = ghAt;
     const yt = await youtubeLatest();
     if (yt) map['P17'] = yt;
     const fb = await facebookPages();
