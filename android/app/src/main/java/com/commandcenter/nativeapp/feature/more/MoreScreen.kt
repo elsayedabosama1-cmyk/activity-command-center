@@ -56,7 +56,7 @@ private const val RELEASES_API =
     "https://api.github.com/repos/elsayedabosama2/activity-command-center/releases/latest"
 
 @Composable
-fun MoreScreen(onOpenTab: (String) -> Unit = {}) {
+fun MoreScreen(onOpenTab: (String) -> Unit = {}, onOpenExtra: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     var dark by remember { mutableStateOf(ThemePref.isDark(ctx)) }
     val scope = rememberCoroutineScope()
@@ -148,6 +148,37 @@ fun MoreScreen(onOpenTab: (String) -> Unit = {}) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onOpenTab(key) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("‹", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
+            // وحدات زيادة من نسخة الويب، بتتفتح كشاشة كاملة وترجع منها.
+            OutlineCard {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "وحدات إضافية",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    listOf(
+                        "videos" to "الفيديوهات",
+                        "repos" to "المستودعات",
+                        "audit" to "التدقيق اليومي",
+                    ).forEach { (key, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenExtra(key) }
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

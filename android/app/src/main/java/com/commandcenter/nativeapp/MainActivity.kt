@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -26,6 +28,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +42,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.commandcenter.nativeapp.feature.assistant.AssistantScreen
 import com.commandcenter.nativeapp.feature.engagement.EngagementScreen
+import com.commandcenter.nativeapp.feature.extra.AuditScreen
+import com.commandcenter.nativeapp.feature.extra.ReposScreen
+import com.commandcenter.nativeapp.feature.extra.VideosScreen
 import com.commandcenter.nativeapp.feature.home.HomeScreen
 import com.commandcenter.nativeapp.feature.indicators.IndicatorsScreen
 import com.commandcenter.nativeapp.feature.intel.IntelScreen
@@ -69,7 +75,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // اللقطة الآلية بتفتح تاب معيّن بالاسم: adb shell am start ... -e tab engagement
-        val startTab = Tab.entries.firstOrNull { it.key == intent?.getStringExtra("tab") } ?: Tab.HOME
+        val startKey = intent?.getStringExtra("tab")
+        val startTab = Tab.entries.firstOrNull { it.key == startKey } ?: Tab.HOME
+        val startExtra = startKey?.takeIf { key -> key in EXTRA_KEYS }
         setContent {
             // الثيم بقى مسؤول عن نفسه: غامق افتراضي، والفاتح اختيار محفوظ (ThemeMode).
             CommandCenterTheme {
@@ -77,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 // فالـNavigationRail يقف على اليمين (بداية السطر) مش الشمال.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(modifier = Modifier.fillMaxSize()) {
-                        AppShell(startTab)
+                        AppShell(startTab, startExtra)
                     }
                 }
             }
@@ -85,9 +93,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// شاشات زيادة بتتفتح من «المزيد»، وبرضه ممكن اللقطة الآلية تفتحها بالاسم.
+private val EXTRA_KEYS = setOf("videos", "repos", "audit")
+
 @Composable
-private fun AppShell(startTab: Tab) {
+private fun AppShell(startTab: Tab, startExtra: String? = null) {
     var tab by remember { mutableStateOf(startTab) }
+    // شاشات زيادة من نسخة الويب (فيديوهات، مستودعات، تدقيق) بتتفتح من «المزيد»
+    // من غير ما تزحم شريط التابات العشرة.
+    var extra by remember { mutableStateOf(startExtra) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         if (wide) {
@@ -102,7 +116,11 @@ private fun AppShell(startTab: Tab) {
                         )
                     }
                 }
-                Screen(tab, wide, onGo = { next -> tab = next })
+                if (extra != null) {
+                    ExtraScreen(extra!!, onBack = { extra = null })
+                } else {
+                    Screen(tab, wide, onGo = { next -> tab = next }, onExtra = { extra = it })
+                }
             }
         } else {
             Scaffold(
@@ -119,14 +137,24 @@ private fun AppShell(startTab: Tab) {
                     }
                 },
             ) { inner ->
-                Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next })
+                if (extra != null) {
+                    ExtraScreen(extra!!, onBack = { extra = null }, modifier = Modifier.padding(inner))
+                } else {
+                    Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next }, onExtra = { extra = it })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier, onGo: (Tab) -> Unit = {}) {
+private fun Screen(
+    tab: Tab,
+    wide: Boolean,
+    modifier: Modifier = Modifier,
+    onGo: (Tab) -> Unit = {},
+    onExtra: (String) -> Unit = {},
+) {
     when (tab) {
         Tab.HOME -> HomeScreen(wide = wide)
         Tab.PROJECTS -> ProjectsScreen()
@@ -137,6 +165,23 @@ private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier, onGo:
         Tab.INTEL -> IntelScreen(wide = wide)
         Tab.MONITOR -> MonitorScreen()
         Tab.ASSISTANT -> AssistantScreen(wide = wide)
-        Tab.MORE -> MoreScreen(onOpenTab = { key -> Tab.entries.firstOrNull { it.key == key }?.let { onGo(it) } })
+        Tab.MORE -> MoreScreen(
+            onOpenTab = { key -> Tab.entries.firstOrNull { it.key == key }?.let { onGo(it) } },
+            onOpenExtra = onExtra,
+        )
+    }
+}
+
+@Composable
+private fun ExtraScreen(key: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, end = 12.dp)) {
+            TextButton(onClick = onBack) { Text("‹ رجوع") }
+        }
+        when (key) {
+            "videos" -> VideosScreen()
+            "repos" -> ReposScreen()
+            "audit" -> AuditScreen()
+        }
     }
 }

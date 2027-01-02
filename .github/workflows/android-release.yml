@@ -79,15 +79,15 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/cc.jks" --ks-key-alias "${KEY_ALIAS:-commandcenter}" \
             --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            --out out/command-center-2.2.2-vc16.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --print-certs --verbose out/command-center-2.2.2-vc16.apk
+            --out out/command-center-2.3.0-vc17.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs --verbose out/command-center-2.3.0-vc17.apk
 
       - name: Gate - certificate fingerprint must match published 2.2.0 key
         run: |
           set -euo pipefail
           EXPECTED="32776728BDACECAFE888BE7BC52F69BEAC137AF0436A2566BB2394F5CCF8C64B"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          GOT=$("$BT/apksigner" verify --print-certs out/command-center-2.2.2-vc16.apk \
+          GOT=$("$BT/apksigner" verify --print-certs out/command-center-2.3.0-vc17.apk \
                 | grep -m1 -i "certificate SHA-256 digest" \
                 | sed 's/.*digest: *//' | tr -d ':\r' | tr '[:lower:]' '[:upper:]')
           echo "cert sha256: $GOT"
@@ -97,19 +97,19 @@ jobs:
             exit 1
           fi
 
-      - name: Gate - APK must be 2.2.2 (versionCode 16)
+      - name: Gate - APK must be 2.3.0 (versionCode 17)
         run: |
           set -euo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          BADGING=$("$BT/aapt2" dump badging out/command-center-2.2.2-vc16.apk | head -1)
+          BADGING=$("$BT/aapt2" dump badging out/command-center-2.3.0-vc17.apk | head -1)
           echo "$BADGING"
           case "$BADGING" in
-            *"versionCode='16'"*) : ;;
-            *) echo "::error::unexpected versionCode; expected 16"; exit 1 ;;
+            *"versionCode='17'"*) : ;;
+            *) echo "::error::unexpected versionCode; expected 17"; exit 1 ;;
           esac
           case "$BADGING" in
-            *"versionName='2.2.2'"*) : ;;
-            *) echo "::error::unexpected versionName; expected 2.2.2"; exit 1 ;;
+            *"versionName='2.3.0'"*) : ;;
+            *) echo "::error::unexpected versionName; expected 2.3.0"; exit 1 ;;
           esac
 
       - name: Gate - versionCode must exceed every published APK
@@ -119,7 +119,7 @@ jobs:
           set -euo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           export AAPT2="$BT/aapt2"
-          export RELEASE_APK="out/command-center-2.2.2-vc16.apk"
+          export RELEASE_APK="out/command-center-2.3.0-vc17.apk"
           python3 - <<'PY'
           import json
           import os
@@ -232,9 +232,9 @@ jobs:
       - name: Gate - release tag must not already exist
         run: |
           set -euo pipefail
-          TAG_LINES=$(git ls-remote --tags origin "refs/tags/command-center-2.2.2")
+          TAG_LINES=$(git ls-remote --tags origin "refs/tags/command-center-2.3.0")
           if [ -n "$TAG_LINES" ]; then
-            echo "::error::release tag command-center-2.2.2 already exists; refusing to attach a build to an old tag"
+            echo "::error::release tag command-center-2.3.0 already exists; refusing to attach a build to an old tag"
             exit 1
           fi
 
@@ -242,17 +242,17 @@ jobs:
         id: checksum
         run: |
           set -euo pipefail
-          SHA=$(sha256sum out/command-center-2.2.2-vc16.apk | cut -d' ' -f1)
+          SHA=$(sha256sum out/command-center-2.3.0-vc17.apk | cut -d' ' -f1)
           echo "apk_sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "APK SHA-256: $SHA" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report output
-        run: ls -l out/command-center-2.2.2-vc16.apk
+        run: ls -l out/command-center-2.3.0-vc17.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: command-center-2.2.2-vc16-signed
-          path: out/command-center-2.2.2-vc16.apk
+          name: command-center-2.3.0-vc17-signed
+          path: out/command-center-2.3.0-vc17.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -263,17 +263,17 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
-          2.2.2 (versionCode 16)
+          2.3.0 (versionCode 17)
 
-          This release raises the app versionCode above the highest published APK so it can install over the existing 1.5.3 build. No screen or behavior changes are included.
+          Native release. Adds the missing modules as real Compose screens (no WebView): mind maps, indicators, intelligence, and monitoring/forecast. Ten tabs, five in the bottom bar and the rest from المزيد, all ten in the tablet rail. Data comes from the same sources as the web build: Mirsad news + gold, the personal radar network, and the on-device work record.
 
           APK SHA-256: ${APK_SHA256}
           Certificate SHA-256: 32:77:67:28:BD:AC:EC:AF:E8:88:BE:7B:C5:2F:69:BE:AC:13:7A:F0:43:6A:25:66:BB:23:94:F5:CC:F8:C6:4B
           Build run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           EOF
-          gh release create "command-center-2.2.2" "out/command-center-2.2.2-vc16.apk" \
+          gh release create "command-center-2.3.0" "out/command-center-2.3.0-vc17.apk" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "مركز القيادة الإعلامي 2.2.2" \
+            --title "مركز القيادة الإعلامي 2.3.0" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             --target "$GITHUB_SHA" \
             --latest
