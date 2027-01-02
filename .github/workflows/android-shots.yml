@@ -1,0 +1,111 @@
+name: android-shots
+
+# لقطات شاشات آلية لمركز القيادة على إيموليتور أندرويد (KVM + API 30 AOSP).
+# التطبيق بيفتح التاب المطلوب من extra اسمه "tab" (MainActivity)، فمفيش داعي لأي نقر.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ native/home ]
+    paths:
+      - ".github/workflows/android-shots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            profile: pixel_4
+          - name: tablet
+            profile: "10.1in WXGA"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install platform, build tools and emulator
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble debug APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+
+      - name: Boot emulator and capture tabs
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: |
+            set -e
+            mkdir -p "shots"
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            for tab in home projects tasks engagement more; do
+              adb shell am force-stop com.commandcenter.nativeapp || true
+              adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$tab"
+              sleep 5
+              adb exec-out screencap -p > "shots/${{ matrix.name }}-$tab.png"
+            done
+            adb shell wm size
+            adb shell wm density
+            ls -l shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: shots/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+  commit:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: shots
+          pattern: shots-*
+          merge-multiple: true
+      - name: Commit screenshots
+        run: |
+          ls -l shots || true
+          git config user.name "shots-ci"
+          git config user.email "shots-ci@users.noreply.github.com"
+          git add -A shots || true
+          git commit -m "shots: لقطات الشاشات من الإيموليتور" || echo "nothing to commit"
+          git push || echo "push failed"
