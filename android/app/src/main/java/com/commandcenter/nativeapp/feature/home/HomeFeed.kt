@@ -96,15 +96,16 @@ internal object HomeFeed {
         add("gh") { b, at -> HomeRows.github(b, at) }
 
         val now = System.currentTimeMillis()
+        val (cards, synced) = HomeSeed.kpis(now, HomeStoreRef.store)
         HomeState(
             loading = false,
             rows = rows,
-            kpis = HomeSeed.kpis(now),
+            kpis = cards,
             failedSources = failed,
             cachedSources = cached,
             refreshedAt = now,
             recordMillis = HomeSeed.recordMillis(),
-            statsSynced = HomeSeed.SYNCED,
+            statsSynced = synced,
         )
     }
 }
