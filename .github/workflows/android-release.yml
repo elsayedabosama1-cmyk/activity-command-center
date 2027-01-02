@@ -4,6 +4,10 @@ name: android-release
 # الحقيقي بتاع التطبيق (command-center-release.jks) — مفيش أي keystore هنا.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-release.yml"
 
 permissions:
   contents: read
