@@ -35,4 +35,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.13.1")
     debugImplementation("androidx.compose.ui:ui-tooling-preview")
+    testImplementation("junit:junit:4.13.2")
+    // org.json الحقيقي على classpath الاختبارات، لأن نسخة android.jar بتعمل stub وترمي استثناء
+    testImplementation("org.json:json:20240303")
 }
