@@ -18,7 +18,7 @@ sleep 6
 echo "=== pid:"; adb shell pidof com.commandcenter.nativeapp || echo "no process"
 echo "=== logcat crash lines:"
 adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL EXCEPTION" | tail -40 || true
-for t in home projects engagement more; do
+for t in home projects tasks engagement more; do
   for try in 1 2 3; do
     adb wait-for-device || true
     adb shell am force-stop com.commandcenter.nativeapp || true
