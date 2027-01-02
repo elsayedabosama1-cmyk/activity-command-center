@@ -1,463 +1,278 @@
 package com.commandcenter.nativeapp.feature.assistant
 
-import android.Manifest
-import android.content.pm.PackageManager
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import com.commandcenter.nativeapp.data.timeShort
-import com.commandcenter.nativeapp.feature.projects.EmptyState
+import com.commandcenter.nativeapp.feature.intel.LiveIntel
 import com.commandcenter.nativeapp.feature.projects.OutlineCard
 import com.commandcenter.nativeapp.feature.projects.Rtl
 import com.commandcenter.nativeapp.feature.projects.SectionTitle
-import com.commandcenter.nativeapp.feature.projects.StatusPill
-import com.commandcenter.nativeapp.feature.projects.Tone
+import com.commandcenter.nativeapp.ui.Gold
 import com.commandcenter.nativeapp.ui.ar
-import com.commandcenter.nativeapp.ui.arGroup
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.compose.runtime.collectAsState
 
-// تاب «المساعد»: نفس الـWorker ونفس D1 بتاع المساعد الصوتي، وبنفس مسار التسجيل
-// (رفع ← تفريغ ← استخراج ← موافقة على المهمة) اللي تطبيق personal-assistant بيعمله.
+// تاب «المساعد»: مساعد صوتي شغّال على الجهاز نفسه — مفيش سيرفر ومفيش Cloudflare.
+// بيسمع بالمحرّك العربي في أندرويد، ينفّذ الأمر على بيانات التطبيق، ويرد بالكلام.
+
+private data class Bubble(val fromUser: Boolean, val text: String)
+
 @Composable
-fun AssistantScreen(wide: Boolean = false) {
+fun AssistantScreen(
+    wide: Boolean = false,
+    onGo: (String) -> Unit = {},
+    onExtra: (String) -> Unit = {},
+    onSearch: (String) -> Unit = {},
+    onCheckUpdate: () -> Unit = {},
+) {
     val ctx = LocalContext.current
-    val api = remember { AssistantApi.forContext(ctx) }
-    val recorder = remember { AssistantRecorder(ctx) }
-    val scope = rememberCoroutineScope()
+    val state by LiveIntel.state.collectAsState()
+    val listState = rememberLazyListState()
 
-    var data by remember { mutableStateOf<AssistData?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var errorTitle by remember { mutableStateOf<String?>(null) }
-    var errorDetail by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(true) }
-    var refreshKey by remember { mutableStateOf(0) }
-    var recording by remember { mutableStateOf(false) }
-    var elapsed by remember { mutableStateOf(0L) }
-    var step by remember { mutableStateOf<String?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
-    var candidates by remember { mutableStateOf<List<AssistCandidate>>(emptyList()) }
-
-    LaunchedEffect(refreshKey) {
-        loading = true
-        error = null
-        try {
-            data = withContext(Dispatchers.IO) { api.load() }
-            errorTitle = null
-        } catch (e: Exception) {
-            val (title, body) = AssistantFailure.describe(e)
-            errorTitle = title
-            error = body
-            errorDetail = if (e is AssistantException) AssistantFailure.detail(e.code, e.body) else ""
-        } finally {
-            loading = false
-        }
+    var input by remember { mutableStateOf("") }
+    var bubbles by remember {
+        mutableStateOf(
+            listOf(
+                Bubble(
+                    false,
+                    "أنا مساعدك، شغّال على الجهاز من غير إنترنت للخادم. اسألني: «ابحث عن المحلة»، «أسعار الذهب»، «آخر الأخبار»، أو «افتح المهام».",
+                ),
+            ),
+        )
     }
+    var listening by remember { mutableStateOf(false) }
 
-    LaunchedEffect(recording) {
-        while (recording) {
-            delay(500)
-            elapsed += 500L
-        }
-    }
-
+    // صوت الرد: عربي مصري
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(Unit) {
-        onDispose { recorder.cancel() }
-    }
-
-    fun startRecording() {
-        runCatching { recorder.start() }
-            .onSuccess {
-                recording = true
-                elapsed = 0L
-                note = null
-                candidates = emptyList()
-            }
-            .onFailure { note = "تعذر بدء التسجيل: " + (it.message ?: "خطأ غير معروف") }
-    }
-
-    fun finishAndProcess() {
-        val stopped = recorder.stop()
-        recording = false
-        if (stopped == null) {
-            note = "التسجيل قصير جدًا، مفيش حاجة تترفع."
-            return
-        }
-        val file = stopped.first
-        val durationMs = stopped.second
-        val name = "تسجيل " + timeShort(System.currentTimeMillis())
-        scope.launch {
-            try {
-                step = "بيترفع التسجيل…"
-                val id = withContext(Dispatchers.IO) { api.upload(file, durationMs, name) }
-                step = "بيتفكّر الكلام…"
-                val text = withContext(Dispatchers.IO) { api.transcribe(id, file) }
-                step = "بيستخرج المهام…"
-                val found = withContext(Dispatchers.IO) { api.extract(id) }
-                candidates = found
-                note = if (found.isEmpty()) {
-                    "التسجيل اتفكّر، ومفيش مهام طلعت منه."
-                } else {
-                    "التسجيل اتفكّر، وفيه " + ar(found.size) + " اقتراح محتاج موافقتك."
-                }
-                step = null
-                refreshKey += 1
-            } catch (e: Exception) {
-                step = null
-                note = e.message ?: "التسجيل اترفع، لكن التفريغ/الاستخراج وقع."
-            } finally {
-                file.delete()
+        val engine = TextToSpeech(ctx) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = java.util.Locale("ar", "EG")
             }
         }
-    }
-
-    val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) startRecording() else note = "التسجيل محتاج إذن الميكروفون."
-    }
-
-    fun onMicPressed() {
-        if (recording) {
-            finishAndProcess()
-            return
+        tts = engine
+        onDispose {
+            runCatching { engine.stop() }
+            runCatching { engine.shutdown() }
         }
-        val granted = ContextCompat.checkSelfPermission(
-            ctx,
-            Manifest.permission.RECORD_AUDIO,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) startRecording() else permission.launch(Manifest.permission.RECORD_AUDIO)
     }
+
+    fun speak(text: String) {
+        runCatching {
+            tts?.language = java.util.Locale("ar", "EG")
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "cc-assist")
+        }
+    }
+
+    fun handle(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        val reply = LocalBrain.reply(clean, LiveIntel.state.value)
+        bubbles = bubbles + Bubble(true, clean) + Bubble(false, reply.text)
+        input = ""
+        speak(reply.text)
+        reply.goExtra?.let { onExtra(it) }
+        reply.search?.let { onSearch(it) }
+        reply.goTab?.let { onGo(it) }
+        if (reply.checkUpdate) onCheckUpdate()
+    }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        listening = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            val said = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                .orEmpty()
+            if (said.isNotBlank()) handle(said)
+        }
+    }
+
+    fun listen() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "اتكلم…")
+        }
+        listening = true
+        runCatching { voiceLauncher.launch(intent) }
+            .onFailure {
+                listening = false
+                bubbles = bubbles + Bubble(
+                    false,
+                    "مفيش محرّك كلام عربي على الجهاز. اكتب طلبك في الخانة تحت وأنا أنفّذه.",
+                )
+            }
+    }
+
+    LaunchedEffect(bubbles.size) {
+        if (bubbles.isNotEmpty()) listState.animateScrollToItem(bubbles.size - 1)
+    }
+
+    val quick = listOf(
+        "أسعار الذهب",
+        "آخر الأخبار",
+        "ابحث عن المحلة",
+        "ابحث عن ملجا الايتام بالمحلة",
+        "افتح المهام",
+        "افتح الاستخبارات",
+    )
 
     Rtl {
-        if (data == null && error != null && !loading) {
-            EmptyState(
-                icon = Icons.Filled.Info,
-                title = errorTitle ?: AssistantFailure.TITLE_GENERIC,
-                body = ar(error.orEmpty()),
-                actionLabel = "جرّب تاني",
-                onAction = { refreshKey += 1 },
-                footnote = errorDetail.ifBlank { null },
-            )
-            return@Rtl
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp).imePadding()) {
+            OutlineCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "المساعد الصوتي",
+                            "المساعد الصوتي",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            text = "نفس خادم المساعد وقاعدته — تسجيلات ومهام وتذكيرات",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    TextButton(onClick = { refreshKey += 1 }) {
-                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (loading) "بيحمّل…" else "تحديث")
-                    }
-                }
-            }
-
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        StatBox("مهام مفتوحة", arGroup((data?.openTasks?.size ?: 0).toLong()))
-                    }
-                    Box(Modifier.weight(1f)) {
-                        StatBox("تذكيرات", arGroup((data?.reminders?.size ?: 0).toLong()))
-                    }
-                    Box(Modifier.weight(1f)) {
-                        StatBox("تسجيلات", arGroup((data?.recordings?.size ?: 0).toLong()))
-                    }
-                }
-            }
-
-            item {
-                OutlineCard {
-                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text(
-                            text = if (recording) "بيسجّل الآن " + dur(elapsed) else "تسجيل جديد",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = step ?: note
-                                ?: "اضغط وسجّل: الصوت بيروح لنفس الـWorker، ويرجع تفريغ ومهام مقترحة.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (recording) {
-                                Button(onClick = { onMicPressed() }) { Text("إيقاف ومعالجة") }
-                            } else {
-                                OutlinedButton(onClick = { onMicPressed() }, enabled = step == null) {
-                                    Text("ابدأ التسجيل")
-                                }
-                            }
-                            if (step != null) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (candidates.isNotEmpty()) {
-                item { SectionTitle("اقتراحات من آخر تسجيل", ar(candidates.size)) }
-                items(candidates, key = { it.id }) { candidate ->
-                    OutlineCard {
-                        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-                            Text(
-                                text = ar(candidate.content),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            if (candidate.quote.isNotBlank()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = "«" + ar(candidate.quote) + "»",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = {
-                                    scope.launch {
-                                        try {
-                                            withContext(Dispatchers.IO) { api.approve(candidate.id) }
-                                            candidates = candidates.filter { it.id != candidate.id }
-                                            note = "اتضافت كمهمة."
-                                            refreshKey += 1
-                                        } catch (e: Exception) {
-                                            note = e.message ?: "تعذر اعتماد الاقتراح."
-                                        }
-                                    }
-                                }) { Text("أضفها كمهمة") }
-                                TextButton(onClick = {
-                                    candidates = candidates.filter { it.id != candidate.id }
-                                }) { Text("تجاهل") }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item { SectionTitle("مهام المساعد", arGroup((data?.openTasks?.size ?: 0).toLong())) }
-            val open = data?.openTasks.orEmpty()
-            if (open.isEmpty()) {
-                item {
-                    OutlineCard {
-                        Text(
-                            text = if (loading) "بيحمّل…" else "مفيش مهام مفتوحة من المساعد.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        )
-                    }
-                }
-            }
-            items(open, key = { it.id }) { task ->
-                OutlineCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = ar(task.title),
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = if (task.dueAt != null) "ميعادها " + timeShort(task.dueAt) else "بدون ميعاد",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                         Spacer(Modifier.width(8.dp))
-                        StatusPill("مفتوحة", Tone.INFO)
-                        Spacer(Modifier.width(6.dp))
-                        IconButtonDone {
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) { api.completeTask(task.id) }
-                                    note = "المهمة اتقفلت."
-                                    refreshKey += 1
-                                } catch (e: Exception) {
-                                    note = e.message ?: "تعذر إغلاق المهمة."
-                                }
-                            }
-                        }
+                        Box(
+                            modifier = Modifier.size(8.dp).background(
+                                if (state.news.isEmpty()) Color(0xFF64748B) else Color(0xFF37D6A0),
+                                CircleShape,
+                            ),
+                        )
                     }
+                    Text(
+                        if (state.news.isEmpty()) {
+                            "جاهز على الجهاز · لسه بيحمّل الأخبار"
+                        } else {
+                            "جاهز على الجهاز · " + ar(state.news.size) + " خبر و" + ar(state.pages.size) + " منشور من صفحاتك"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
-            val reminders = data?.reminders.orEmpty()
-            if (reminders.isNotEmpty()) {
-                item { SectionTitle("تذكيرات", ar(reminders.size)) }
-                items(reminders, key = { it.id }) { reminder ->
-                    OutlineCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = ar(reminder.message),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = "بتوقيت " + timeShort(reminder.fireAt),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            TextButton(onClick = {
-                                scope.launch {
-                                    try {
-                                        withContext(Dispatchers.IO) { api.dismissReminder(reminder.id) }
-                                        note = "التذكير اتشال."
-                                        refreshKey += 1
-                                    } catch (e: Exception) {
-                                        note = e.message ?: "تعذر شيل التذكير."
-                                    }
-                                }
-                            }) { Text("تم") }
-                        }
-                    }
+            Spacer(Modifier.width(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                items(quick) { label ->
+                    AssistChip(
+                        onClick = { handle(label) },
+                        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                    )
                 }
             }
 
-            val recordings = data?.recordings.orEmpty()
-            if (recordings.isNotEmpty()) {
-                item { SectionTitle("آخر التسجيلات", ar(recordings.size)) }
-                items(recordings, key = { it.id }) { rec ->
-                    OutlineCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(bubbles) { b ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (b.fromUser) Arrangement.Start else Arrangement.End,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.86f)
+                                .background(
+                                    if (b.fromUser) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+                                    RoundedCornerShape(16.dp),
+                                )
+                                .padding(12.dp),
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = ar(rec.name),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = dur(rec.durationMs) + " · " + timeShort(rec.createdAt),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            StatusPill(
-                                if (rec.hasTranscript) "مفرّغ" else "بدون تفريغ",
-                                if (rec.hasTranscript) Tone.GOOD else Tone.MUTED,
+                            Text(
+                                b.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (b.fromUser) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
                 }
             }
 
-            item { Spacer(Modifier.height(8.dp)) }
-        }
-    }
-}
+            SectionTitle(if (listening) "بسمعك…" else "اسألني")
 
-@Composable
-private fun StatBox(label: String, value: String) {
-    OutlineCard {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text = value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun IconButtonDone(onClick: () -> Unit) {
-    Box {
-        TextButton(onClick = onClick) {
-            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("اكتب طلبك…") },
+                    trailingIcon = {
+                        IconButton(onClick = { handle(input) }, enabled = input.isNotBlank()) {
+                            Icon(Icons.Filled.Send, contentDescription = "ابعت")
+                        }
+                    },
+                )
+                Spacer(Modifier.width(6.dp))
+                IconButton(
+                    onClick = { listen() },
+                    modifier = Modifier.size(48.dp).background(Gold, CircleShape),
+                ) {
+                    Icon(Icons.Filled.Mic, contentDescription = "اتكلم", tint = Color(0xFF0D1E38))
+                }
+            }
             Spacer(Modifier.width(4.dp))
-            Text("أقفلها")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "كل اللي بيحصل هنا على الجهاز — مفيش سيرفر خارجي.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
-}
-
-private fun dur(ms: Long): String {
-    val total = (ms / 1000L).coerceAtLeast(0L)
-    val minutes = total / 60L
-    val seconds = total % 60L
-    return ar(minutes) + ":" + ar(if (seconds < 10) "0" + seconds else seconds.toString())
 }

@@ -15,13 +15,16 @@ import org.json.JSONObject
 // العقد هنا مقروء من الملفات الحقيقية: news[].t/b/cat/src/srcUrl/at،
 // gold.details["24"|"21"|"18"].sell/buy، radar.sources[] وradar.topics[].
 
-const val NEWS_URL = "https://elsayedabosama3.github.io/mirsad-news/data/news.json"
-const val GOLD_URL = "https://elsayedabosama3.github.io/mirsad-news/data/gold.json"
+const val NEWS_URL = "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/news.json"
+const val GOLD_URL = "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/gold.json"
 const val RADAR_URL = "https://raw.githubusercontent.com/elsayedabosama1-cmyk/personal-radar/main/data/radar.json"
+// أرشيف صفحات المستخدم نفسها (خمس صفحات) — ملف ثابت في ريبو GitHub، بيتقرا من raw
+const val PAGES_URL = "https://raw.githubusercontent.com/elsayedabosama2/activity-command-center/main/data/engagement.json"
 
 private const val C_NEWS = "live_news"
 private const val C_GOLD = "live_gold"
 private const val C_RADAR = "live_radar"
+private const val C_PAGES = "live_pages"
 
 data class NewsItem(
     val id: String,
@@ -100,6 +103,7 @@ data class LiveState(
     val news: List<NewsItem> = emptyList(),
     val gold: GoldQuote? = null,
     val radar: Radar? = null,
+    val pages: List<PagePost> = emptyList(),
     val fetchedAt: Long = 0L,
     val fromCache: Boolean = false,
     val errors: List<String> = emptyList(),
@@ -225,6 +229,48 @@ fun parseRadar(raw: String): Radar? {
     )
 }
 
+// منشور من صفحات المستخدم نفسها (engagement.json: facebook -> {P0x: {name, page_id, posts[]}})
+data class PagePost(
+    val id: String,
+    val pageId: String,
+    val pageName: String,
+    val title: String,
+    val body: String,
+    val url: String,
+    val at: Long,
+)
+
+fun parsePages(raw: String): List<PagePost> {
+    val root = JSONObject(raw)
+    val pages = root.optJSONObject("facebook") ?: return emptyList()
+    val out = ArrayList<PagePost>()
+    val keys = pages.keys()
+    while (keys.hasNext()) {
+        val key = keys.next()
+        val page = pages.optJSONObject(key) ?: continue
+        val pageId = page.optString("page_id").ifBlank { page.optString("id") }
+        val pageName = page.optString("name").ifBlank { "صفحة" }
+        val posts = page.optJSONArray("posts") ?: continue
+        for (i in 0 until posts.length()) {
+            val o = posts.optJSONObject(i) ?: continue
+            val body = o.optString("text").ifBlank { o.optString("b") }.trim()
+            val title = o.optString("t").ifBlank { o.optString("title") }.trim()
+            if (title.isEmpty() && body.isEmpty()) continue
+            val at = parseIsoPublic(o.optString("at")) ?: o.optLong("at", 0L)
+            out += PagePost(
+                id = o.optString("id").ifBlank { pageId + "-" + i },
+                pageId = pageId,
+                pageName = pageName,
+                title = title.ifBlank { body.lineSequence().firstOrNull { it.isNotBlank() }?.take(120)?.trim() ?: "منشور" },
+                body = body,
+                url = o.optString("url").ifBlank { "https://www.facebook.com/" + pageId },
+                at = at,
+            )
+        }
+    }
+    return out.sortedByDescending { it.at }
+}
+
 // ---------- المخزن الحيّ ----------
 
 object LiveIntel {
@@ -242,8 +288,9 @@ object LiveIntel {
         val news = Cache.body(ctx, C_NEWS)?.let { runCatching { parseNews(it) }.getOrNull() } ?: emptyList()
         val gold = Cache.body(ctx, C_GOLD)?.let { runCatching { parseGold(it) }.getOrNull() }
         val radar = Cache.body(ctx, C_RADAR)?.let { runCatching { parseRadar(it) }.getOrNull() }
-        val at = listOfNotNull(Cache.at(ctx, C_NEWS), Cache.at(ctx, C_GOLD), Cache.at(ctx, C_RADAR)).maxOrNull() ?: 0L
-        return LiveState(news = news, gold = gold, radar = radar, fetchedAt = at)
+        val pages = Cache.body(ctx, C_PAGES)?.let { runCatching { parsePages(it) }.getOrNull() } ?: emptyList()
+        val at = listOfNotNull(Cache.at(ctx, C_NEWS), Cache.at(ctx, C_GOLD), Cache.at(ctx, C_RADAR), Cache.at(ctx, C_PAGES)).maxOrNull() ?: 0L
+        return LiveState(news = news, gold = gold, radar = radar, pages = pages, fetchedAt = at)
     }
 
     suspend fun refresh(ctx: Context) {
@@ -264,6 +311,11 @@ object LiveIntel {
                 .getOrNull()?.let { raw -> runCatching { parseRadar(raw) }.onSuccess { Cache.put(ctx, C_RADAR, raw) }.getOrNull() }
         }
 
+        val pages = withContext(Dispatchers.IO) {
+            runCatching { Net.get(PAGES_URL) }.onFailure { errors += "صفحاتي: " + reason(it) }
+                .getOrNull()?.let { raw -> runCatching { parsePages(raw) }.onSuccess { Cache.put(ctx, C_PAGES, raw) }.getOrNull() }
+        }
+
         val now = System.currentTimeMillis()
         _state.value = LiveState(
             loaded = true,
@@ -271,8 +323,9 @@ object LiveIntel {
             news = news ?: before.news,
             gold = gold ?: before.gold,
             radar = radar ?: before.radar,
-            fetchedAt = if (news != null || gold != null || radar != null) now else before.fetchedAt,
-            fromCache = news == null && gold == null && radar == null,
+            pages = pages ?: before.pages,
+            fetchedAt = if (news != null || gold != null || radar != null || pages != null) now else before.fetchedAt,
+            fromCache = news == null && gold == null && radar == null && pages == null,
             errors = errors,
         )
     }
@@ -284,7 +337,7 @@ object LiveIntel {
 // بحث بالكلام في الأخبار وإشارات الرادار ومنشوراتها وأسعار الذهب. دالة خالصة
 // عشان تتختبر من غير شاشة ولا شبكة.
 
-enum class HitKind(val label: String) { NEWS("خبر"), TOPIC("إشارة"), ITEM("منشور"), GOLD("سعر") }
+enum class HitKind(val label: String) { NEWS("خبر"), TOPIC("إشارة"), ITEM("منشور"), PAGE("صفحتي"), GOLD("سعر") }
 
 data class SearchHit(
     val id: String,
@@ -296,60 +349,121 @@ data class SearchHit(
     val url: String,
 )
 
-private fun norm(text: String): String =
-    text.trim().lowercase().replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
+// تطبيع عربي: همزات وألف مقصورة وتاء مربوطة وتشكيل وتطويل وعلامات ترقيم.
+// الهدف إن «ملجا» تلاقي «ملجأ»، و«ايتام» تلاقي «أيتام»، و«المحله» تلاقي «المحلة».
+fun normArabic(text: String): String {
+    val sb = StringBuilder(text.length)
+    for (ch in text) {
+        val mapped = when (ch) {
+            'أ', 'إ', 'آ', 'ٱ', 'ٲ', 'ٳ', 'ٵ' -> 'ا'
+            'ى', 'ی', 'ۍ' -> 'ي'
+            'ة' -> 'ه'
+            'ؤ' -> 'و'
+            'ئ' -> 'ي'
+            'ک' -> 'ك'
+            else -> ch
+        }
+        val code = mapped.code
+        val skip = code == 0x0640 || code == 0x0670 ||
+            code in 0x064B..0x065F || code in 0x0610..0x061A || code in 0x06D6..0x06ED
+        if (!skip) {
+            if (mapped.isLetterOrDigit()) sb.append(mapped) else sb.append(' ')
+        }
+    }
+    return sb.toString().lowercase().replace(Regex("\\s+"), " ").trim()
+}
 
-private fun matches(query: String, vararg fields: String): Boolean {
-    if (query.isBlank()) return false
-    val q = norm(query)
-    return fields.any { norm(it).contains(q) }
+// كلمات البحث: كل كلمة في الجملة بتتطابق لوحدها (مش لازم الجملة تكون متتالية بالحرف).
+fun queryTokens(query: String): List<String> =
+    normArabic(query).split(' ').filter { it.length >= 2 }.distinct()
+
+private fun countOf(hay: String, needle: String): Int {
+    if (needle.isEmpty()) return 0
+    var n = 0
+    var from = 0
+    while (true) {
+        val at = hay.indexOf(needle, from)
+        if (at < 0) break
+        n++
+        from = at + needle.length
+    }
+    return n
+}
+
+private fun haystack(vararg fields: String): String =
+    fields.joinToString(" ") { normArabic(it) }
+
+/** كل كلمة لازم تكون موجودة. صفر معناها مش تطابق. */
+private fun scoreAll(tokens: List<String>, hay: String): Int {
+    if (tokens.isEmpty()) return 0
+    var total = 0
+    for (t in tokens) {
+        val c = countOf(hay, t)
+        if (c == 0) return 0
+        total += c
+    }
+    return total
+}
+
+/** أي كلمة موجودة بتحسب — بنستخدمها كخطة بديلة لما التطابق الكامل ميجيبش حاجة. */
+private fun scoreAny(tokens: List<String>, hay: String): Int {
+    if (tokens.isEmpty()) return 0
+    var total = 0
+    for (t in tokens) total += countOf(hay, t)
+    return total
 }
 
 fun searchAll(state: LiveState, query: String, kind: HitKind? = null): List<SearchHit> {
-    val q = query.trim()
-    if (q.isEmpty()) return emptyList()
-    val out = ArrayList<SearchHit>()
+    val tokens = queryTokens(query)
+    if (tokens.isEmpty()) return emptyList()
+    val scored = ArrayList<Pair<Int, SearchHit>>()
+
+    fun add(
+        kind0: HitKind,
+        id: String,
+        title: String,
+        subtitle: String,
+        at: Long,
+        body: String,
+        url: String,
+        hay: String,
+    ) {
+        var sc = scoreAll(tokens, hay)
+        if (sc == 0) sc = scoreAny(tokens, hay) / 3
+        if (sc > 0) scored += sc to SearchHit(id, kind0, title, subtitle, at, body, url)
+    }
 
     state.news.forEach { n ->
-        if (matches(q, n.title, n.body, n.cat, n.src)) {
-            out += SearchHit(
-                id = "news:" + n.id,
-                kind = HitKind.NEWS,
-                title = n.title,
-                subtitle = n.src + " · " + n.cat,
-                at = n.at,
-                body = n.body,
-                url = n.url,
-            )
-        }
+        add(
+            HitKind.NEWS, "news:" + n.id, n.title, n.src + " · " + n.cat, n.at, n.body, n.url,
+            haystack(n.title, n.body, n.cat, n.src),
+        )
+    }
+
+    state.pages.forEach { p ->
+        add(
+            HitKind.PAGE, "page:" + p.id, p.title, p.pageName, p.at, p.body, p.url,
+            haystack(p.title, p.body, p.pageName),
+        )
     }
 
     state.radar?.topics?.forEach { t ->
-        val itemHit = t.items.any { matches(q, it.title, it.excerpt, it.sourceName) }
-        if (matches(q, t.title, t.summary, t.category, t.trendStateLabel, t.sentiment) || itemHit) {
-            out += SearchHit(
-                id = "topic:" + t.id,
-                kind = HitKind.TOPIC,
-                title = t.title,
-                subtitle = ar(t.sourceCount) + " مصدر · " + ar(t.itemCount) + " منشور" +
-                    (if (t.trendStateLabel.isBlank()) "" else " · " + t.trendStateLabel),
-                at = parseIsoPublic(t.lastActivityAt) ?: 0L,
-                body = t.summary.ifBlank { t.items.joinToString(" · ") { it.title } },
-                url = t.items.firstOrNull()?.url.orEmpty(),
-            )
-        }
+        add(
+            HitKind.TOPIC, "topic:" + t.id, t.title,
+            ar(t.sourceCount) + " مصدر · " + ar(t.itemCount) + " منشور" +
+                (if (t.trendStateLabel.isBlank()) "" else " · " + t.trendStateLabel),
+            parseIsoPublic(t.lastActivityAt) ?: 0L,
+            t.summary.ifBlank { t.items.joinToString(" · ") { it.title } },
+            t.items.firstOrNull()?.url.orEmpty(),
+            haystack(t.title, t.summary, t.category, t.trendStateLabel, t.sentiment, t.items.joinToString(" ") { it.title + " " + it.excerpt }),
+        )
         t.items.forEach { item ->
-            if (matches(q, item.title, item.excerpt, item.sourceName, item.platform)) {
-                out += SearchHit(
-                    id = "item:" + item.id + ":" + t.id,
-                    kind = HitKind.ITEM,
-                    title = item.title,
-                    subtitle = item.sourceName.ifBlank { "مصدر" } + " · " + t.title,
-                    at = parseIsoPublic(item.publishedAt) ?: 0L,
-                    body = item.excerpt,
-                    url = item.url,
-                )
-            }
+            add(
+                HitKind.ITEM, "item:" + item.id + ":" + t.id, item.title,
+                item.sourceName.ifBlank { "مصدر" } + " · " + t.title,
+                parseIsoPublic(item.publishedAt) ?: 0L, item.excerpt, item.url,
+                haystack(item.title, item.excerpt, item.sourceName, item.platform),
+            )
         }
     }
 
@@ -358,24 +472,21 @@ fun searchAll(state: LiveState, query: String, kind: HitKind? = null): List<Sear
             val row = g.karat[k]
             if (row == null) "" else "عيار " + k + ": " + row.sell.toLong()
         }
-        val hay = "ذهب عيار سعر جرام gold " + karatText + " " + (g.pound?.toLong()?.toString() ?: "")
-        if (matches(q, hay)) {
-            out += SearchHit(
-                id = "gold",
-                kind = HitKind.GOLD,
-                title = "أسعار الذهب الآن",
-                subtitle = if (g.confirmed) "مؤكد" else "قيد التأكيد",
-                at = parseIsoPublic(g.updatedAt) ?: 0L,
-                body = karatText +
-                    (g.pound?.let { " · الجنيه الذهب: " + it.toLong() } ?: "") +
-                    (g.usdEgp?.let { " · دولار الصاغة: " + it } ?: ""),
-                url = "",
-            )
-        }
+        add(
+            HitKind.GOLD, "gold", "أسعار الذهب الآن", if (g.confirmed) "مؤكد" else "قيد التأكيد",
+            parseIsoPublic(g.updatedAt) ?: 0L,
+            karatText +
+                (g.pound?.let { " · الجنيه الذهب: " + it.toLong() } ?: "") +
+                (g.usdEgp?.let { " · دولار الصاغة: " + it } ?: ""),
+            "",
+            haystack("ذهب عيار سعر جرام gold " + karatText + " " + (g.pound?.toLong()?.toString() ?: "")),
+        )
     }
 
-    val filtered = if (kind == null) out else out.filter { it.kind == kind }
-    return filtered.sortedByDescending { it.at }
+    val filtered = if (kind == null) scored else scored.filter { it.second.kind == kind }
+    return filtered
+        .sortedWith(compareByDescending<Pair<Int, SearchHit>> { it.first }.thenByDescending { it.second.at })
+        .map { it.second }
 }
 
 // تحويل وقت ISO من غير الاعتماد على شاشة: نفس المنطق الموجود في الرصد.

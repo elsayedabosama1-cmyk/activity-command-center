@@ -73,6 +73,7 @@ fun IntelScreen(wide: Boolean, initialQuery: String = "") {
     var openTopic by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { LiveIntel.ensureLoaded(ctx) }
+    LaunchedEffect(initialQuery) { if (initialQuery.isNotBlank()) query = initialQuery }
     LaunchedEffect(refreshKey) {
         LiveIntel.refresh(ctx)
         if (refreshKey == 0) {
@@ -86,11 +87,12 @@ fun IntelScreen(wide: Boolean, initialQuery: String = "") {
     val radar = state.radar
     val gold = state.gold
     val categories = listOf(CAT_ALL) + state.categories
-    val typeChips = listOf(TYPE_ALL, HitKind.NEWS.label, HitKind.TOPIC.label, HitKind.ITEM.label, HitKind.GOLD.label)
+    val typeChips = listOf(TYPE_ALL, HitKind.NEWS.label, HitKind.TOPIC.label, HitKind.ITEM.label, HitKind.PAGE.label, HitKind.GOLD.label)
     val activeKind = when (kind) {
         HitKind.NEWS.label -> HitKind.NEWS
         HitKind.TOPIC.label -> HitKind.TOPIC
         HitKind.ITEM.label -> HitKind.ITEM
+        HitKind.PAGE.label -> HitKind.PAGE
         HitKind.GOLD.label -> HitKind.GOLD
         else -> null
     }
@@ -192,7 +194,11 @@ fun IntelScreen(wide: Boolean, initialQuery: String = "") {
                         SectionTitle("النتايج", ar(hits.size))
                         if (hits.isEmpty()) {
                             Text(
-                                "مفيش نتايج بالكلمة دي. جرّب كلمة أقصر أو من غير تصنيف.",
+                                if (kind != TYPE_ALL) {
+                                    "مفيش نتايج في تصنيف «" + kind + "». دوس «" + TYPE_ALL + "» أو جرّب كلمة أقصر."
+                                } else {
+                                    "مفيش نتايج عن «" + ar(query.trim()) + "». جرّب كلمة واحدة قصيرة زي «المحلة» أو «ملجا» أو «ايتام»."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

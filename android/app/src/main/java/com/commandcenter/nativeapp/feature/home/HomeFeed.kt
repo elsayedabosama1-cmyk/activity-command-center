@@ -13,8 +13,8 @@ import java.net.URL
 // لو مصدر وقع بنعرض آخر نسخة محفوظة مع وقت سحبها، ولو مفيش محفوظ بنسمّيه للمستخدم.
 internal object HomeFeed {
 
-    private const val NEWS_URL = "https://elsayedabosama3.github.io/mirsad-news/data/news.json"
-    private const val GOLD_URL = "https://elsayedabosama3.github.io/mirsad-news/data/gold.json"
+    private const val NEWS_URL = "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/news.json"
+    private const val GOLD_URL = "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/gold.json"
     private const val REPO_DATA = "https://raw.githubusercontent.com/elsayedabosama2/activity-command-center/main/data/"
     private const val YT_URL = REPO_DATA + "youtube.json"
     private const val FB_URL = REPO_DATA + "facebook.json"

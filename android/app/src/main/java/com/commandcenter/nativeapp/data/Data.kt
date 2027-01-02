@@ -11,8 +11,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-const val NEWS_URL = "https://elsayedabosama3.github.io/mirsad-news/data/news.json"
-const val GOLD_URL = "https://elsayedabosama3.github.io/mirsad-news/data/gold.json"
+const val NEWS_URL = "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/news.json"
+const val GOLD_URL = "https://raw.githubusercontent.com/elsayedabosama3/mirsad-news/main/data/gold.json"
 const val YT_URL = "https://raw.githubusercontent.com/elsayedabosama2/activity-command-center/main/data/youtube.json"
 const val ENG_URL = "https://raw.githubusercontent.com/elsayedabosama2/activity-command-center/main/data/engagement.json"
 

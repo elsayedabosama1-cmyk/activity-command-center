@@ -111,13 +111,22 @@ private fun AppShell(startTab: Tab, startExtra: String? = null, startQuery: Stri
     // شاشات زيادة من نسخة الويب (فيديوهات، مستودعات، تدقيق) بتتفتح من «المزيد»
     // من غير ما تزحم شريط التابات العشرة.
     var extra by remember { mutableStateOf(startExtra) }
+    var searchQuery by remember { mutableStateOf(startQuery) }
+    var checkTick by remember { mutableIntStateOf(0) }
 
     // فحص التحديث أول ما التطبيق يفتح (مرة كل ٦ ساعات). أي مشكلة في الشبكة أو GitHub
     // بترجع null، فالشاشة بتسكت ومبتزعجش حد.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(checkTick) {
         val demoCode = (ctx as? android.app.Activity)?.intent?.getStringExtra("update_demo")?.toIntOrNull()
-        val info = runCatching { UpdateChecker.check(ctx, force = demoCode != null, pretendCurrent = demoCode) }.getOrNull()
-        if (info != null && !UpdateChecker.isSkipped(ctx, info.versionCode)) updateInfo = info
+        val manual = checkTick > 0
+        val info = runCatching {
+            UpdateChecker.check(ctx, force = demoCode != null || manual, pretendCurrent = demoCode)
+        }.getOrNull()
+        if (info != null && (manual || !UpdateChecker.isSkipped(ctx, info.versionCode))) {
+            updateInfo = info
+        } else if (manual) {
+            android.widget.Toast.makeText(ctx, "مفيش تحديث جديد — عندك آخر نسخة.", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     updateInfo?.let { info ->
         UpdateDialog(
@@ -147,7 +156,8 @@ private fun AppShell(startTab: Tab, startExtra: String? = null, startQuery: Stri
                 if (extra != null) {
                     ExtraScreen(extra!!, onBack = { extra = null })
                 } else {
-                    Screen(tab, wide, onGo = { next -> tab = next }, onExtra = { extra = it }, query = startQuery)
+                    Screen(tab, wide, onGo = { next -> tab = next }, onExtra = { extra = it }, query = searchQuery,
+                        onSearch = { q -> searchQuery = q; tab = Tab.INTEL }, onCheckUpdate = { checkTick++ })
                 }
             }
         } else {
@@ -168,7 +178,8 @@ private fun AppShell(startTab: Tab, startExtra: String? = null, startQuery: Stri
                 if (extra != null) {
                     ExtraScreen(extra!!, onBack = { extra = null }, modifier = Modifier.padding(inner))
                 } else {
-                    Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next }, onExtra = { extra = it }, query = startQuery)
+                    Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next }, onExtra = { extra = it }, query = searchQuery,
+                        onSearch = { q -> searchQuery = q; tab = Tab.INTEL }, onCheckUpdate = { checkTick++ })
                 }
             }
         }
@@ -183,6 +194,8 @@ private fun Screen(
     onGo: (Tab) -> Unit = {},
     onExtra: (String) -> Unit = {},
     query: String = "",
+    onSearch: (String) -> Unit = {},
+    onCheckUpdate: () -> Unit = {},
 ) {
     when (tab) {
         Tab.HOME -> HomeScreen(wide = wide)
@@ -193,7 +206,15 @@ private fun Screen(
         Tab.INDICATORS -> IndicatorsScreen(wide = wide)
         Tab.INTEL -> IntelScreen(wide = wide, initialQuery = query)
         Tab.MONITOR -> MonitorScreen()
-        Tab.ASSISTANT -> AssistantScreen(wide = wide)
+        Tab.ASSISTANT -> AssistantScreen(
+            wide = wide,
+            onGo = { key ->
+                if (key in EXTRA_KEYS) onExtra(key) else Tab.entries.firstOrNull { it.key == key }?.let(onGo)
+            },
+            onExtra = onExtra,
+            onSearch = onSearch,
+            onCheckUpdate = onCheckUpdate,
+        )
         Tab.MORE -> MoreScreen(
             onOpenTab = { key -> Tab.entries.firstOrNull { it.key == key }?.let { onGo(it) } },
             onOpenExtra = onExtra,
