@@ -48,11 +48,20 @@ jobs:
       - name: Report APK
         run: ls -l android/app/build/outputs/apk/debug/
 
+      - name: Emulator diagnostics
+        run: |
+          echo "== KVM =="; ls -l /dev/kvm || true
+          echo "== CPU =="; grep -c -E 'vmx|svm' /proc/cpuinfo || true
+          echo "== SDK =="; ls "$ANDROID_HOME" || true
+          echo "== emulator =="; ls "$ANDROID_HOME/emulator/emulator" || true
+          "$ANDROID_HOME/emulator/emulator" -version 2>&1 | head -5 || true
+          echo "== accel =="; "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 | head -5 || true
+
       - name: Emulator screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 30
+          target: default
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
