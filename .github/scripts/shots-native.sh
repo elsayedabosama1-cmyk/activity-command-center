@@ -31,15 +31,8 @@ for t in home projects tasks engagement more; do
     adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
     adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$t" >/dev/null 2>&1 || true
-    # استنى لحد ما المصادر تحمّل (الشاشة بتقول «بيحدث المصادر» في الأول)
-    for w in 1 2 3 4 5 6; do
-      sleep 4
-      adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
-      ui=$(adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml 2>/dev/null || true)
-      echo "wait $w: $(echo "$ui" | grep -c 'بيحدث المصادر' || true) loading markers"
-      echo "$ui" | grep -q 'بيحدث المصادر' || break
-    done
-    sleep 2
+    # وقت ثابت للمصادر: الإيموليتور بطيء والتحميل بياخد ثواني
+    sleep 22
     echo "focus: $(adb shell dumpsys window | grep -m1 mCurrentFocus || true)"
     if adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}$t.png" && [ -s "$OUT/${PREFIX:+$PREFIX-}$t.png" ]; then
       echo "shot ok: $t"
