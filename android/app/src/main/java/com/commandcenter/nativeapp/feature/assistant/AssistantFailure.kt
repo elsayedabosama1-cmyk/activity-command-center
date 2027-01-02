@@ -32,11 +32,11 @@ object AssistantFailure {
     fun message(code: Int, body: String): String {
         val fromServer = runCatching {
             org.json.JSONObject(body).optString("message")
-        }.getOrNull().orEmpty()
+        }.getOrNull().orEmpty().trim().trimEnd('.', '،', ' ').ifBlank { "" }
         return when {
             isBusy(code, body) ->
                 "السيرفر راجع خطأ مؤقت (HTTP " + code + ")" +
-                    (if (fromServer.isBlank()) "." else ": " + fromServer + ".") +
+                    (if (fromServer.isBlank()) "." else ": " + fromServer + ". ") +
                     " الخدمة مش قادرة تقرا من قاعدة البيانات دلوقتي — لو ده بسبب حصة القراءة اليومية (d1_read_limit) " +
                     "بترجع لوحدها بعد ٢ بعد الفجر بتوقيت القاهرة، والتطبيق هيتصل تلقائيًا أول ما ترجع. " +
                     "جرّب «جرّب تاني» بعد كده، ولو الخطأ فضل بعد ٢ الفجر يبقى محتاج مراجعة من ناحية السيرفر."
