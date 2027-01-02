@@ -42,4 +42,13 @@ for t in home projects tasks engagement assistant more; do
     sleep 5
   done
 done
+# لقطات تثبت الأيقونة على الجهاز نفسه: الشاشة الرئيسية + شاشة التطبيقات الأخيرة
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 6
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}launcher.png" || true
+adb shell input keyevent KEYCODE_APP_SWITCH >/dev/null 2>&1 || true
+sleep 5
+adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}recents.png" || true
+
 ls -l "$OUT"
