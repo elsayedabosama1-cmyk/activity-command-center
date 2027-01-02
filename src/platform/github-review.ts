@@ -24,7 +24,7 @@ export const PROJECT_REPOS: Record<string, string[]> = {
 
 export async function fetchReviewData(): Promise<ReviewData | null> {
     try {
-        const r = await fetch(GH_DATA, { cache: 'no-store', headers: { accept: 'application/json' } });
+        const r = await fetch(GH_DATA + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store', headers: { accept: 'application/json' } });
         if (!r.ok) return null;
         return (await r.json()) as ReviewData;
     } catch {

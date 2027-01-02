@@ -2,6 +2,9 @@
 // أي مشروع مالوش مصدر حي هنا، الواجهة بتشيل سطر «آخر نشاط» بتاعه بدل ما تعرض تاريخ قديم.
 const GH = 'https://api.github.com/repos/';
 const NEWS_URL = 'https://elsayedabosama3.github.io/mirsad-news/data/news.json';
+// raw.githubusercontent بيخزّن نسخة على الـCDN لخمس دقايق؛ بنكسر الكاش بمعامل بيتغير كل ٥ دقايق
+// عشان الكارت يعرض آخر ملف فعلي مش نسخة قديمة.
+const bust = () => '?v=' + Math.floor(Date.now() / 300000);
 const YT_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/youtube.json';
 const FB_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/facebook.json';
 
@@ -56,7 +59,7 @@ export const ACTIVITY_RULES: Rule[] = [
 // وبيتكتب في data/youtube.json، والتطبيق بيقراه من raw.githubusercontent (CORS مفتوح).
 async function youtubeLatest(): Promise<ProjectActivity | null> {
     try {
-        const d = await getJson(YT_URL);
+        const d = await getJson(YT_URL + bust());
         const vids: any[] = Array.isArray(d?.videos) ? d.videos : [];
         const handle = d?.channel?.handle || '@mirsad.economy';
         if (!vids.length) return { at: '', label: 'القناة متربطة — مفيش فيديوهات منشورة', source: 'youtube.com/' + handle, url: 'https://www.youtube.com/' + handle, empty: true };
@@ -74,7 +77,7 @@ async function youtubeLatest(): Promise<ProjectActivity | null> {
 async function facebookPages(): Promise<ActivityMap> {
     const map: ActivityMap = {};
     try {
-        const d = await getJson(FB_URL);
+        const d = await getJson(FB_URL + bust());
         const pages = (d && d.pages) || {};
         for (const pid of Object.keys(pages)) {
             const rec = pages[pid] || {};
