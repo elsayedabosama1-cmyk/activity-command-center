@@ -1,0 +1,79 @@
+name: android-native
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-native.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install platform and build tools
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble debug APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Report APK
+        run: ls -l android/app/build/outputs/apk/debug/
+
+      - name: Emulator screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -e
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            mkdir -p docs/native-screens
+            for t in home projects engagement more; do
+              adb shell am force-stop com.commandcenter.nativeapp || true
+              adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab $t
+              sleep 7
+              adb exec-out screencap -p > docs/native-screens/$t.png
+            done
+            ls -l docs/native-screens
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit screenshots
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/native-screens
+          git diff --quiet --cached || git commit -m "screens: native axis 1"
+          git pull --rebase --autostash || true
+          git push || true
