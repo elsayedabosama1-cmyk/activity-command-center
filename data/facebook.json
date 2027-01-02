@@ -1,0 +1,42 @@
+{
+ "generated_at": "2027-01-02T00:08:11.673501Z",
+ "ok": true,
+ "pages": {
+  "P02": {
+   "name": "مرصد الاقتصادية",
+   "page_id": "1475210439010063",
+   "status": "error",
+   "error": "HTTP Error 400: Bad Request",
+   "fetched_at": null
+  },
+  "P03": {
+   "name": "By the way",
+   "page_id": "111570231877045",
+   "status": "error",
+   "error": "HTTP Error 400: Bad Request",
+   "fetched_at": null
+  },
+  "P04": {
+   "name": "بتوقيت المحلة",
+   "page_id": "892320017458135",
+   "status": "error",
+   "error": "HTTP Error 400: Bad Request",
+   "fetched_at": null
+  },
+  "P06": {
+   "name": "حزب التجمع الوطني - الغربية",
+   "page_id": "1171295809393770",
+   "status": "error",
+   "error": "HTTP Error 400: Bad Request",
+   "fetched_at": null
+  },
+  "P05": {
+   "name": "أحمد بلال البرلسي",
+   "page_id": "1579361805610086",
+   "status": "error",
+   "error": "HTTP Error 400: Bad Request",
+   "fetched_at": null
+  }
+ },
+ "source": "graph.facebook.com"
+}
