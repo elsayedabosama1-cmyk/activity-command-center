@@ -31,7 +31,7 @@ import com.commandcenter.nativeapp.feature.projects.data.ST_DONE
 import com.commandcenter.nativeapp.feature.projects.data.ST_STUCK
 import com.commandcenter.nativeapp.feature.projects.data.WorkStore
 import com.commandcenter.nativeapp.feature.projects.data.isOverdue
-import com.commandcenter.nativeapp.feature.projects.data.toneForTask
+import com.commandcenter.nativeapp.feature.projects.toneForTask
 import com.commandcenter.nativeapp.ui.ar
 
 // التدقيق اليومي: مراجعة سريعة من سجل التطبيق نفسه — متأخر، مستني قرار، اتقفل النهاردة،
