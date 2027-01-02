@@ -1,21 +1,22 @@
 name: android-release
 
-# بناء نسخة release (غير موقّعة) كـartifact. التوقيع بيحصل بره المستودع بالمفتاح
-# الحقيقي بتاع التطبيق (command-center-release.jks) — مفيش أي keystore هنا.
+# Build, sign, and publish the Android release only after certificate and version gates pass.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - ".github/workflows/android-release.yml"
+      - "android/app/build.gradle.kts"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +55,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_BASE64}" ]; then
-            echo "::error::CC_KEYSTORE_BASE64 is missing from repository secrets"; exit 1
+            echo "::error::CC_KEYSTORE_BASE64 is missing from repository secrets"
+            exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cc.jks"
 
@@ -65,7 +67,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${KEYSTORE_PASSWORD}" ]; then
-            echo "::error::CC_KEYSTORE_PASSWORD is missing from repository secrets"; exit 1
+            echo "::error::CC_KEYSTORE_PASSWORD is missing from repository secrets"
+            exit 1
           fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           SRC=$(ls android/app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1 || true)
@@ -76,15 +79,15 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/cc.jks" --ks-key-alias "${KEY_ALIAS:-commandcenter}" \
             --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            --out out/command-center-signed.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --print-certs --verbose out/command-center-signed.apk
+            --out out/command-center-2.2.2-vc16.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs --verbose out/command-center-2.2.2-vc16.apk
 
       - name: Gate - certificate fingerprint must match published 2.2.0 key
         run: |
           set -euo pipefail
           EXPECTED="32776728BDACECAFE888BE7BC52F69BEAC137AF0436A2566BB2394F5CCF8C64B"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          GOT=$("$BT/apksigner" verify --print-certs out/command-center-signed.apk \
+          GOT=$("$BT/apksigner" verify --print-certs out/command-center-2.2.2-vc16.apk \
                 | grep -m1 -i "certificate SHA-256 digest" \
                 | sed 's/.*digest: *//' | tr -d ':\r' | tr '[:lower:]' '[:upper:]')
           echo "cert sha256: $GOT"
@@ -94,29 +97,183 @@ jobs:
             exit 1
           fi
 
-      - name: Gate - version must be 2.2.1 (versionCode 9)
+      - name: Gate - APK must be 2.2.2 (versionCode 16)
         run: |
           set -euo pipefail
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          BADGING=$("$BT/aapt2" dump badging out/command-center-signed.apk | head -1)
+          BADGING=$("$BT/aapt2" dump badging out/command-center-2.2.2-vc16.apk | head -1)
           echo "$BADGING"
           case "$BADGING" in
-            *"versionCode='9'"*) : ;;
-            *) echo "::error::unexpected versionCode"; exit 1 ;;
+            *"versionCode='16'"*) : ;;
+            *) echo "::error::unexpected versionCode; expected 16"; exit 1 ;;
           esac
           case "$BADGING" in
-            *"versionName='2.2.1'"*) : ;;
-            *) echo "::error::unexpected versionName"; exit 1 ;;
+            *"versionName='2.2.2'"*) : ;;
+            *) echo "::error::unexpected versionName; expected 2.2.2"; exit 1 ;;
           esac
 
+      - name: Gate - versionCode must exceed every published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          export AAPT2="$BT/aapt2"
+          export RELEASE_APK="out/command-center-2.2.2-vc16.apk"
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          import urllib.parse
+          import urllib.request
+
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+          token = os.environ.get("GH_TOKEN", "")
+          if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or not token:
+              raise SystemExit("::error::missing repository identity or GitHub token for release check")
+
+          api_path = f"/repos/{repo}/releases"
+          api_url = f"https://api.github.com{api_path}?per_page=100"
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "User-Agent": "command-center-version-gate",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          releases = []
+          while api_url:
+              parsed = urllib.parse.urlparse(api_url)
+              if parsed.scheme != "https" or parsed.netloc != "api.github.com" or parsed.path != api_path:
+                  raise SystemExit("::error::release API pagination returned an unexpected URL")
+              request = urllib.request.Request(api_url, headers=headers)
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  page = json.load(response)
+                  link_header = response.headers.get("Link", "")
+              if not isinstance(page, list):
+                  raise SystemExit("::error::release API returned an unexpected response")
+              releases.extend(page)
+              next_page = re.search(r'<([^>]+)>\s*;\s*rel="next"', link_header)
+              api_url = next_page.group(1) if next_page else ""
+
+          apk_assets = []
+          for release in releases:
+              if release.get("draft") or not release.get("published_at"):
+                  continue
+              for asset in release.get("assets", []):
+                  name = asset.get("name", "")
+                  if isinstance(name, str) and name.lower().endswith(".apk"):
+                      apk_assets.append(asset.get("browser_download_url", ""))
+
+          if not apk_assets:
+              raise SystemExit("::error::no published APK assets were found; refusing to publish without a version comparison")
+
+          aapt2 = os.environ["AAPT2"]
+          max_code = -1
+          with tempfile.TemporaryDirectory() as temp_dir:
+              for index, asset_url in enumerate(apk_assets):
+                  parsed = urllib.parse.urlparse(asset_url)
+                  repo_prefix = f"/{repo}/releases/download/"
+                  if parsed.scheme != "https" or parsed.netloc != "github.com" or not parsed.path.startswith(repo_prefix):
+                      raise SystemExit("::error::a published APK download URL failed repository-host validation")
+                  request = urllib.request.Request(asset_url, headers={"User-Agent": "command-center-version-gate"})
+                  apk_path = os.path.join(temp_dir, f"published-{index}.apk")
+                  total = 0
+                  with urllib.request.urlopen(request, timeout=120) as response:
+                      final_url = urllib.parse.urlparse(response.geturl())
+                      if final_url.scheme != "https" or not (
+                          final_url.hostname == "github.com" or
+                          (final_url.hostname or "").endswith(".githubusercontent.com")
+                      ):
+                          raise SystemExit("::error::APK download redirected to an unexpected host")
+                      with open(apk_path, "wb") as output:
+                          while True:
+                              chunk = response.read(1024 * 1024)
+                              if not chunk:
+                                  break
+                              total += len(chunk)
+                              if total > 150 * 1024 * 1024:
+                                  raise SystemExit("::error::published APK exceeds the 150 MiB safety limit")
+                              output.write(chunk)
+                  with open(apk_path, "rb") as apk_file:
+                      if apk_file.read(4) != b"PK\x03\x04":
+                          raise SystemExit("::error::published APK asset is not a readable APK archive")
+                  result = subprocess.run(
+                      [aapt2, "dump", "badging", apk_path],
+                      check=True,
+                      capture_output=True,
+                      text=True,
+                  )
+                  match = re.search(r"\bversionCode='([0-9]+)'", result.stdout)
+                  if not match:
+                      raise SystemExit("::error::could not read versionCode from a published APK")
+                  code = int(match.group(1))
+                  max_code = max(max_code, code)
+
+          current = subprocess.run(
+              [aapt2, "dump", "badging", os.environ["RELEASE_APK"]],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          current_match = re.search(r"\bversionCode='([0-9]+)'", current.stdout)
+          if not current_match:
+              raise SystemExit("::error::could not read versionCode from the candidate APK")
+          current_code = int(current_match.group(1))
+          print(f"published APK assets checked: {len(apk_assets)}")
+          print(f"highest published versionCode: {max_code}")
+          print(f"candidate versionCode: {current_code}")
+          if current_code <= max_code:
+              raise SystemExit("::error::candidate versionCode must be greater than every published APK")
+          PY
+
+      - name: Gate - release tag must not already exist
+        run: |
+          set -euo pipefail
+          TAG_LINES=$(git ls-remote --tags origin "refs/tags/command-center-2.2.2")
+          if [ -n "$TAG_LINES" ]; then
+            echo "::error::release tag command-center-2.2.2 already exists; refusing to attach a build to an old tag"
+            exit 1
+          fi
+
+      - name: Calculate APK SHA-256
+        id: checksum
+        run: |
+          set -euo pipefail
+          SHA=$(sha256sum out/command-center-2.2.2-vc16.apk | cut -d' ' -f1)
+          echo "apk_sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "APK SHA-256: $SHA" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Report output
-        run: ls -l android/app/build/outputs/apk/release/
+        run: ls -l out/command-center-2.2.2-vc16.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: command-center-release-unsigned
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            out/command-center-signed.apk
+          name: command-center-2.2.2-vc16-signed
+          path: out/command-center-2.2.2-vc16.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_SHA256: ${{ steps.checksum.outputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          2.2.2 (versionCode 16)
+
+          This release raises the app versionCode above the highest published APK so it can install over the existing 1.5.3 build. No screen or behavior changes are included.
+
+          APK SHA-256: ${APK_SHA256}
+          Certificate SHA-256: 32:77:67:28:BD:AC:EC:AF:E8:88:BE:7B:C5:2F:69:BE:AC:13:7A:F0:43:6A:25:66:BB:23:94:F5:CC:F8:C6:4B
+          Build run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          EOF
+          gh release create "command-center-2.2.2" "out/command-center-2.2.2-vc16.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "مركز القيادة الإعلامي 2.2.2" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --target "$GITHUB_SHA" \
+            --latest
