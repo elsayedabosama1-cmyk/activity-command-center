@@ -85,6 +85,16 @@ fun MindMapScreen() {
     val tasks = state.tasks
     val activeProject = projectId.ifBlank { projects.firstOrNull()?.id ?: "" }
 
+    // أول ما السجل يتحمّل: نطوي المشاريع في العرض العام، عشان الخريطة تبدأ مقروءة
+    // بدل ما تفتح على ٦٠ صف مرة واحدة.
+    LaunchedEffect(projects, mode) {
+        if (projects.isNotEmpty() && collapsed.isEmpty() && mode == MapMode.GLOBAL) {
+            collapsed = MindMapLayout.projectIds(
+                MindMapLayout.tree(projects, tasks, mode, activeProject, status, System.currentTimeMillis())
+            )
+        }
+    }
+
     val layout = remember(projects, tasks, mode, activeProject, status, collapsed) {
         MindMapLayout.build(
             projects = projects,
@@ -193,11 +203,9 @@ private fun MapCanvas(layout: MapLayout, query: String, onToggle: (String) -> Un
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(430.dp)) {
         val viewportWidth = maxWidth
-        LaunchedEffect(layout.width, viewportWidth, layout.placed.size) {
-            val contentPx = with(localDensity) { layout.width.dp.toPx() }
-            val viewPx = with(localDensity) { viewportWidth.toPx() }
+        LaunchedEffect(layout.width, layout.height, viewportWidth, layout.placed.size) {
             scale = 0.85f
-            offset = Offset(minOf(0f, viewPx - contentPx) / 2f, 0f)
+            offset = startOffset(layout, viewportWidth, maxHeight, localDensity)
         }
 
         OutlineCard {
@@ -251,10 +259,8 @@ private fun MapCanvas(layout: MapLayout, query: String, onToggle: (String) -> Un
             ZoomButton("+") { scale = (scale * 1.2f).coerceIn(0.35f, 2.2f) }
             ZoomButton("−") { scale = (scale / 1.2f).coerceIn(0.35f, 2.2f) }
             ZoomButton("ضبط") {
-                val contentPx = with(localDensity) { layout.width.dp.toPx() }
-                val viewPx = with(localDensity) { viewportWidth.toPx() }
                 scale = 0.85f
-                offset = Offset(minOf(0f, viewPx - contentPx) / 2f, 0f)
+                offset = startOffset(layout, viewportWidth, maxHeight, localDensity)
             }
         }
     }
@@ -266,6 +272,20 @@ private fun MapCanvas(layout: MapLayout, query: String, onToggle: (String) -> Un
         LegendDot("متعثر", StateColor.stuck)
         LegendDot("متأخر", StateColor.overdue)
     }
+}
+
+// البداية عند الجذر (يمين الخريطة) ومنتصف الطول — الجذر هو أول حاجة المستخدم يشوفها.
+private fun startOffset(
+    layout: MapLayout,
+    viewportWidth: androidx.compose.ui.unit.Dp,
+    viewportHeight: androidx.compose.ui.unit.Dp,
+    density: androidx.compose.ui.unit.Density,
+): Offset {
+    val contentW = with(density) { layout.width.dp.toPx() }
+    val contentH = with(density) { layout.height.dp.toPx() }
+    val viewW = with(density) { viewportWidth.toPx() }
+    val viewH = with(density) { viewportHeight.toPx() }
+    return Offset(minOf(0f, viewW - contentW), minOf(0f, (viewH - contentH) / 2f))
 }
 
 @Composable

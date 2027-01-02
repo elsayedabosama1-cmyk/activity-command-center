@@ -94,5 +94,9 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add docs/native-screens
           git diff --quiet --cached || git commit -m "screens: native axis 1"
-          git pull --rebase --autostash || true
-          git push || true
+          # الجهازين بيصوّروا في نفس الوقت؛ بنعيد المحاولة عشان لقطات الاتنين توصل
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash || true
+            if git push; then echo "pushed shots"; break; fi
+            sleep 8
+          done
