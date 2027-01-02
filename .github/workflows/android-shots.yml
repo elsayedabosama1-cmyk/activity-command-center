@@ -24,7 +24,7 @@ jobs:
           - name: phone
             profile: pixel_4
           - name: tablet
-            profile: "10.1in WXGA"
+            profile: "Nexus 10"
     steps:
       - uses: actions/checkout@v4
 
