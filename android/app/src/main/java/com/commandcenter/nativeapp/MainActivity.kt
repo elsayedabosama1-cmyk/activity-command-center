@@ -160,7 +160,7 @@ private fun Screen(
         Tab.PROJECTS -> ProjectsScreen()
         Tab.TASKS -> TasksScreen(wide = wide)
         Tab.ENGAGEMENT -> EngagementScreen()
-        Tab.MAPS -> MindMapScreen()
+        Tab.MAPS -> MindMapScreen(wide = wide)
         Tab.INDICATORS -> IndicatorsScreen(wide = wide)
         Tab.INTEL -> IntelScreen(wide = wide)
         Tab.MONITOR -> MonitorScreen()

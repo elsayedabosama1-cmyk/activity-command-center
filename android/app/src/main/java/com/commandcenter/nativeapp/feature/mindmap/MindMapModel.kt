@@ -4,8 +4,8 @@ import com.commandcenter.nativeapp.feature.projects.data.Project
 import com.commandcenter.nativeapp.feature.projects.data.Task
 import com.commandcenter.nativeapp.feature.projects.data.isOverdue
 
-// نموذج الخريطة الذهنية: نفس فكرة src/MindMap.tsx — شجرة من السجلات الحقيقية
-// (فئة ← مشروع ← مهمة)، بلا أي عقدة مزروعة. الحساب هنا خالص من الواجهة عشان يتختبر.
+// نموذج الخريطة الذهنية: شجرة من السجلات الحقيقية (فئة ← مشروع ← مهمة)، بتتعرض
+// من فوق لتحت بعرض الشاشة الكامل. الحساب هنا خالص من الواجهة عشان يتختبر.
 
 enum class MapMode { GLOBAL, PROJECT }
 
@@ -21,36 +21,19 @@ data class MapNode(
     val children: List<MapNode>,
 )
 
-data class PlacedNode(
+// صف ظاهر في الشجرة: العقدة + مكانها + خطوط الأجداد اللي لازم تتكمل فوقها.
+// guides[i] = true يعني الجد على المستوى i لسه عنده إخوة بعده، فالخط العمودي بيكمل.
+data class FlatNode(
     val node: MapNode,
-    val x: Float,
-    val y: Float,
     val collapsed: Boolean,
-) {
-    val hasChildren: Boolean get() = node.children.isNotEmpty()
-    val centerY: Float get() = y + MindMapLayout.NODE_HEIGHT / 2f
-}
-
-data class MapEdge(val from: PlacedNode, val to: PlacedNode)
-
-data class MapLayout(
-    val placed: List<PlacedNode>,
-    val edges: List<MapEdge>,
-    val width: Float,
-    val height: Float,
-    val rows: Int,
-    val maxDepth: Int,
+    val hasChildren: Boolean,
+    val isLast: Boolean,
+    val guides: List<Boolean>,
+    val childCount: Int,
 )
 
 object MindMapLayout {
 
-    const val NODE_WIDTH = 186f
-    const val NODE_HEIGHT = 40f
-    const val ROW_GAP = 48f
-    const val COL_GAP = 250f
-    const val PAD = 24f
-
-    // كل عقدة بتتحسب من السجل: المشروع من مشاريعه، والمهمة من مهامه، والفلتر بيقلّم الفروع.
     fun tree(
         projects: List<Project>,
         tasks: List<Task>,
@@ -122,62 +105,34 @@ object MindMapLayout {
         )
     }
 
-    fun build(
-        projects: List<Project>,
-        tasks: List<Task>,
-        mode: MapMode,
-        projectId: String?,
-        statusFilter: String?,
-        now: Long,
-        collapsed: Set<String>,
-    ): MapLayout {
-        val root = tree(projects, tasks, mode, projectId, statusFilter, now)
-        val depth = maxDepth(root)
-        val placed = mutableListOf<PlacedNode>()
-        val byId = HashMap<String, PlacedNode>()
-        var row = 0
-
-        // ترتيب الورقة من فوق لتحت، والأب في نص أبنائه — زي تخطيط نسخة الويب.
-        fun place(node: MapNode): Float {
+    // الشجرة المسطّحة بترتيب العرض: الأب قبل أبنائه، والمطوي مش بيفتح فروعه.
+    fun flatten(root: MapNode, collapsed: Set<String>): List<FlatNode> {
+        val out = ArrayList<FlatNode>()
+        fun walk(node: MapNode, guides: List<Boolean>, isLast: Boolean) {
             val isCollapsed = collapsed.contains(node.id)
-            val kids = if (isCollapsed) emptyList() else node.children
-            val y: Float = if (kids.isEmpty()) {
-                val at = PAD + row * ROW_GAP
-                row += 1
-                at
-            } else {
-                val ys = kids.map { place(it) }
-                (ys.first() + ys.last()) / 2f
-            }
-            val x = PAD + (depth - node.depth) * COL_GAP
-            val self = PlacedNode(node, x, y, isCollapsed)
-            placed += self
-            byId[node.id] = self
-            return y
-        }
-        place(root)
-
-        val edges = mutableListOf<MapEdge>()
-        placed.forEach { parent ->
-            if (!parent.collapsed) {
-                parent.node.children.forEach { child ->
-                    byId[child.id]?.let { edges += MapEdge(parent, it) }
-                }
+            out += FlatNode(
+                node = node,
+                collapsed = isCollapsed,
+                hasChildren = node.children.isNotEmpty(),
+                isLast = isLast,
+                guides = guides,
+                childCount = node.children.size,
+            )
+            if (isCollapsed) return
+            node.children.forEachIndexed { index, child ->
+                walk(child, guides + (index != node.children.lastIndex), index == node.children.lastIndex)
             }
         }
-
-        val width = PAD * 2 + NODE_WIDTH + depth * COL_GAP
-        val height = PAD * 2 + (row - 1).coerceAtLeast(0) * ROW_GAP + NODE_HEIGHT
-        return MapLayout(placed, edges, width, height, row, depth)
+        walk(root, emptyList(), true)
+        return out
     }
 
-    fun maxDepth(node: MapNode): Int =
-        node.children.maxOfOrNull { maxDepth(it) }?.let { it + 1 } ?: 0
-
-    // كل المشاريع مطوية افتراضيًا في العرض العام، عشان الشاشة تبدأ مفهومة مش مزدحمة.
     fun projectIds(node: MapNode, out: MutableSet<String> = HashSet()): Set<String> {
         if (node.kind == MapKind.PROJECT) out += node.id
         node.children.forEach { projectIds(it, out) }
         return out
     }
+
+    fun countTasks(node: MapNode): Int =
+        (if (node.kind == MapKind.TASK) 1 else 0) + node.children.sumOf { countTasks(it) }
 }

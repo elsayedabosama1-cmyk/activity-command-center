@@ -6,14 +6,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,19 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.commandcenter.nativeapp.feature.projects.FilterRow
 import com.commandcenter.nativeapp.feature.projects.OutlineCard
@@ -62,15 +55,15 @@ import com.commandcenter.nativeapp.feature.projects.data.WorkStore
 import com.commandcenter.nativeapp.ui.Gold
 import com.commandcenter.nativeapp.ui.StateColor
 import com.commandcenter.nativeapp.ui.ar
-import androidx.compose.foundation.gestures.detectTransformGestures
 
-// الخرائط الذهنية: شجرة المشاريع والمهام مرسومة بالكود، بالسحب والتكبير والطي.
-// كل عقدة جاية من سجل التطبيق — مفيش عقدة متألّفة.
+// الخرائط الذهنية: شجرة من فوق لتحت بعرض الشاشة — الجذر فوق والفروع تحته،
+// كل صف بياخد عرضه الكامل فمفيش عقدة تتقص ولا نص صغير. الطي والفتح بالضغط.
 
 private const val STATUS_ALL = "كل الحالات"
+private val INDENT = 22.dp
 
 @Composable
-fun MindMapScreen() {
+fun MindMapScreen(wide: Boolean) {
     val ctx = LocalContext.current
     val state by WorkStore.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { WorkStore.ensureLoaded(ctx) }
@@ -84,28 +77,20 @@ fun MindMapScreen() {
     val projects = state.projects
     val tasks = state.tasks
     val activeProject = projectId.ifBlank { projects.firstOrNull()?.id ?: "" }
+    val root = remember(projects, tasks, mode, activeProject, status) {
+        MindMapLayout.tree(projects, tasks, mode, activeProject, status, System.currentTimeMillis())
+    }
 
-    // أول ما السجل يتحمّل: نطوي المشاريع في العرض العام، عشان الخريطة تبدأ مقروءة
-    // بدل ما تفتح على ٦٠ صف مرة واحدة.
-    LaunchedEffect(projects, mode) {
+    // أول ما السجل يتحمّل: المشاريع مطوية في العرض العام، فالشاشة تبدأ مقروءة.
+    LaunchedEffect(root, mode) {
         if (projects.isNotEmpty() && collapsed.isEmpty() && mode == MapMode.GLOBAL) {
-            collapsed = MindMapLayout.projectIds(
-                MindMapLayout.tree(projects, tasks, mode, activeProject, status, System.currentTimeMillis())
-            )
+            collapsed = MindMapLayout.projectIds(root)
         }
     }
 
-    val layout = remember(projects, tasks, mode, activeProject, status, collapsed) {
-        MindMapLayout.build(
-            projects = projects,
-            tasks = tasks,
-            mode = mode,
-            projectId = activeProject,
-            statusFilter = status,
-            now = System.currentTimeMillis(),
-            collapsed = collapsed,
-        )
-    }
+    val rows = remember(root, collapsed) { MindMapLayout.flatten(root, collapsed) }
+    val taskCount = remember(root) { MindMapLayout.countTasks(root) }
+    val labelSize = if (wide) 16.sp else 15.sp
 
     Rtl {
         Column(
@@ -115,15 +100,13 @@ fun MindMapScreen() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("الخرائط الذهنية", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        ar(layout.placed.size) + " عقدة · " + ar(layout.rows) + " صف · من سجل التطبيق",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("الخرائط الذهنية", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    ar(rows.size) + " عقدة ظاهرة · " + ar(taskCount) + " مهمة في الشجرة · من سجل التطبيق",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             OutlineCard {
@@ -135,11 +118,7 @@ fun MindMapScreen() {
                             val next = if (it == "عرض عام") MapMode.GLOBAL else MapMode.PROJECT
                             if (next != mode) {
                                 mode = next
-                                collapsed = if (next == MapMode.GLOBAL) {
-                                    MindMapLayout.projectIds(MindMapLayout.tree(projects, tasks, next, activeProject, status, System.currentTimeMillis()))
-                                } else {
-                                    emptySet()
-                                }
+                                collapsed = if (next == MapMode.GLOBAL) MindMapLayout.projectIds(root) else emptySet()
                             }
                         },
                     )
@@ -162,7 +141,7 @@ fun MindMapScreen() {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             if (collapsed.isEmpty()) "كل الفروع مفتوحة" else ar(collapsed.size) + " عقدة مطوية",
                             style = MaterialTheme.typography.labelMedium,
@@ -170,22 +149,37 @@ fun MindMapScreen() {
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { collapsed = emptySet() }) { Text("افتح الكل") }
-                        TextButton(onClick = {
-                            collapsed = MindMapLayout.projectIds(MindMapLayout.tree(projects, tasks, mode, activeProject, status, System.currentTimeMillis()))
-                        }) { Text("اطوِ الكل") }
+                        TextButton(onClick = { collapsed = MindMapLayout.projectIds(root) }) { Text("اطوِ الكل") }
                     }
                 }
             }
 
-            MapCanvas(
-                layout = layout,
-                query = query,
-                onToggle = { id -> collapsed = if (collapsed.contains(id)) collapsed - id else collapsed + id },
-            )
+            OutlineCard {
+                Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp)) {
+                    rows.forEach { row ->
+                        TreeRow(
+                            row = row,
+                            query = query.trim(),
+                            labelSize = labelSize,
+                            onToggle = { id ->
+                                collapsed = if (collapsed.contains(id)) collapsed - id else collapsed + id
+                            },
+                        )
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                LegendDot("مكتمل", StateColor.done)
+                LegendDot("قيد التنفيذ", StateColor.doing)
+                LegendDot("بانتظار قرار", StateColor.decision)
+                LegendDot("متعثر", StateColor.stuck)
+                LegendDot("متأخر", StateColor.overdue)
+            }
 
             Text(
-                "الخريطة بتتبني من سجلات المشاريع والمهام بس. الاعتماديات بين المهام مش مسجّلة في نسخة الموبايل، " +
-                    "فالخطوط هنا للفرع مش للاعتمادية. اسحب الخلفية للتحريك، وزوّم بالزرار أو بإصبعين.",
+                "الشجرة بتتبني من سجلات المشاريع والمهام بس: فئة ← مشروع ← مهمة. " +
+                    "اضغط على أي عقدة عندها فروع عشان تطويها أو تفتحها. الاعتماديات بين المهام مش مسجّلة في نسخة الموبايل.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -194,159 +188,104 @@ fun MindMapScreen() {
 }
 
 @Composable
-private fun MapCanvas(layout: MapLayout, query: String, onToggle: (String) -> Unit) {
-    var scale by remember { mutableStateOf(0.85f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
-    val localDensity = LocalDensity.current
-    val edgeColor = MaterialTheme.colorScheme.outlineVariant
-    val q = query.trim()
+private fun TreeRow(row: FlatNode, query: String, labelSize: androidx.compose.ui.unit.TextUnit, onToggle: (String) -> Unit) {
+    val node = row.node
+    val tone = StateColor.of(node.status)
+    val hit = query.isNotEmpty() && node.label.contains(query, ignoreCase = true)
+    val borderColor = when {
+        hit -> Gold
+        node.overdue -> StateColor.overdue
+        else -> tone
+    }
+    val guideColor = MaterialTheme.colorScheme.outlineVariant
+    val shape = RoundedCornerShape(12.dp)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(430.dp)) {
-        val viewportWidth = maxWidth
-        val viewportHeight = maxHeight
-        LaunchedEffect(layout.width, layout.height, viewportWidth, layout.placed.size) {
-            scale = 0.85f
-            offset = startOffset(layout, viewportWidth, viewportHeight, localDensity)
-        }
-
-        OutlineCard {
-            Box(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // خطوط الشجرة: عمودي لكل جد لسه عنده إخوة، وخط أفقي بيدخل على العقدة
+        if (row.guides.isNotEmpty()) {
+            val depth = row.guides.size
+            Canvas(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .clipToBounds()
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(0.35f, 2.2f)
-                            offset += pan
-                        }
-                    },
+                    .width(INDENT * depth)
+                    .heightIn(min = 46.dp)
+                    .fillMaxHeight(),
             ) {
-                Box(
-                    modifier = Modifier.graphicsLayer {
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offset.x
-                        translationY = offset.y
-                    },
-                ) {
-                    Canvas(modifier = Modifier.size(layout.width.dp, layout.height.dp)) {
-                        val stroke = Stroke(width = 1.6.dp.toPx())
-                        layout.edges.forEach { edge ->
-                            val x1 = edge.from.x * localDensity.density
-                            val y1 = edge.from.centerY * localDensity.density
-                            val x2 = (edge.to.x + MindMapLayout.NODE_WIDTH) * localDensity.density
-                            val y2 = edge.to.centerY * localDensity.density
-                            val midX = (x1 + x2) / 2f
-                            val path = Path().apply {
-                                moveTo(x1, y1)
-                                cubicTo(midX, y1, midX, y2, x2, y2)
-                            }
-                            drawPath(path, color = edgeColor, style = stroke)
-                        }
+                val step = INDENT.toPx()
+                val midY = size.height / 2f
+                row.guides.forEachIndexed { level, continues ->
+                    val x = level * step + step / 2f
+                    if (continues) {
+                        drawLine(guideColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.4.dp.toPx())
                     }
-                    layout.placed.forEach { placed ->
-                        val hit = q.isNotEmpty() && placed.node.label.contains(q, ignoreCase = true)
-                        NodeChip(placed = placed, highlight = hit, onClick = { onToggle(placed.node.id) })
+                    if (level == depth - 1) {
+                        drawLine(guideColor, Offset(x, 0f), Offset(x, if (row.isLast) midY else size.height), strokeWidth = 1.4.dp.toPx())
+                        drawLine(guideColor, Offset(x, midY), Offset(size.width, midY), strokeWidth = 1.4.dp.toPx())
                     }
                 }
             }
         }
 
         Row(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .weight(1f)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (node.kind == MapKind.ROOT) 0.9f else 0.35f))
+                .border(if (hit || node.overdue) 2.dp else 1.dp, borderColor, shape)
+                .clickable { if (row.hasChildren) onToggle(node.id) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ZoomButton("+") { scale = (scale * 1.2f).coerceIn(0.35f, 2.2f) }
-            ZoomButton("−") { scale = (scale / 1.2f).coerceIn(0.35f, 2.2f) }
-            ZoomButton("ضبط") {
-                scale = 0.85f
-                offset = startOffset(layout, viewportWidth, viewportHeight, localDensity)
+            Box(modifier = Modifier.size(if (node.kind == MapKind.ROOT) 11.dp else 8.dp).clip(CircleShape).background(tone))
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = ar(node.label),
+                    fontSize = labelSize,
+                    lineHeight = labelSize * 1.35f,
+                    fontWeight = if (node.kind == MapKind.ROOT || node.kind == MapKind.PROJECT) FontWeight.SemiBold else FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (row.hasChildren && !row.collapsed) {
+                    Text(
+                        ar(row.childCount) + " فرع",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (row.hasChildren) {
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .clickable { onToggle(node.id) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (row.collapsed) "+" else "−",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Gold,
+                    )
+                }
             }
         }
     }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        LegendDot("مكتمل", StateColor.done)
-        LegendDot("قيد التنفيذ", StateColor.doing)
-        LegendDot("بانتظار قرار", StateColor.decision)
-        LegendDot("متعثر", StateColor.stuck)
-        LegendDot("متأخر", StateColor.overdue)
-    }
-}
-
-// البداية عند الجذر (يمين الخريطة) ومنتصف الطول — الجذر هو أول حاجة المستخدم يشوفها.
-private fun startOffset(
-    layout: MapLayout,
-    viewportWidth: androidx.compose.ui.unit.Dp,
-    viewportHeight: androidx.compose.ui.unit.Dp,
-    density: androidx.compose.ui.unit.Density,
-): Offset {
-    val contentW = with(density) { layout.width.dp.toPx() }
-    val contentH = with(density) { layout.height.dp.toPx() }
-    val viewW = with(density) { viewportWidth.toPx() }
-    val viewH = with(density) { viewportHeight.toPx() }
-    return Offset(minOf(0f, viewW - contentW), minOf(0f, (viewH - contentH) / 2f))
 }
 
 @Composable
-private fun ZoomButton(label: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = Gold)
-    }
-}
-
-@Composable
-private fun LegendDot(label: String, color: androidx.compose.ui.graphics.Color) {
+private fun LegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun NodeChip(placed: PlacedNode, highlight: Boolean, onClick: () -> Unit) {
-    val tone = StateColor.of(placed.node.status)
-    val borderColor = when {
-        highlight -> Gold
-        placed.node.overdue -> StateColor.overdue
-        else -> tone
-    }
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        modifier = Modifier
-            .absoluteOffset(placed.x.dp, placed.y.dp)
-            .size(MindMapLayout.NODE_WIDTH.dp, MindMapLayout.NODE_HEIGHT.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(if (highlight || placed.node.overdue) 2.dp else 1.dp, borderColor, shape)
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(tone))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = ar(placed.node.label),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Start,
-            modifier = Modifier.weight(1f),
-        )
-        if (placed.hasChildren) {
-            Text(
-                if (placed.collapsed) "+" else "−",
-                style = MaterialTheme.typography.labelLarge,
-                color = Gold,
-            )
-        }
     }
 }

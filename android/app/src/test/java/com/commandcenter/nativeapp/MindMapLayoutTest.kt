@@ -8,11 +8,12 @@ import com.commandcenter.nativeapp.feature.projects.data.ST_DONE
 import com.commandcenter.nativeapp.feature.projects.data.ST_OPEN
 import com.commandcenter.nativeapp.feature.projects.data.Task
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// الخريطة الذهنية بتتبني من السجلات: الاختبارات دي بتتأكد إن الشجرة والتخطيط
-// بيطلعوا من البيانات الحقيقية، وإن الطي والفتح بيفرقوا في عدد العقد.
+// الخريطة الذهنية بتتبني من السجلات: الاختبارات دي بتتأكد إن الشجرة والطي
+// وخطوط الفروع كلها من البيانات الحقيقية.
 class MindMapLayoutTest {
 
     private val now = 1_800_000_000_000L
@@ -90,24 +91,36 @@ class MindMapLayoutTest {
     }
 
     @Test
-    fun collapsedProjectsHideTheirTasks() {
-        val expanded = MindMapLayout.build(projects, tasks, MapMode.GLOBAL, null, null, now, emptySet())
-        val collapsedIds = expanded.placed.filter { it.node.kind == MapKind.PROJECT }.map { it.node.id }.toSet()
-        val collapsed = MindMapLayout.build(projects, tasks, MapMode.GLOBAL, null, null, now, collapsedIds)
-        assertEquals(expanded.placed.size - 3, collapsed.placed.size)
-        assertEquals(expanded.placed.size - 1, expanded.edges.size) // شجرة كاملة = عقد - ١
-        assertTrue(collapsed.edges.none { it.to.node.kind == MapKind.TASK })
+    fun expandedTreeListsEveryNodeWithRootFirst() {
+        val root = MindMapLayout.tree(projects, tasks, MapMode.GLOBAL, null, null, now)
+        val rows = MindMapLayout.flatten(root, emptySet())
+        // ١ جذر + ٢ فئة + ٣ مشاريع + ٣ مهام
+        assertEquals(9, rows.size)
+        assertEquals(MapKind.ROOT, rows.first().node.kind)
+        assertEquals(3, MindMapLayout.countTasks(root))
+        assertTrue(rows.any { it.node.kind == MapKind.TASK })
     }
 
     @Test
-    fun rootSitsOnTheRightAndNodesDoNotShareARow() {
-        val layout = MindMapLayout.build(projects, tasks, MapMode.GLOBAL, null, null, now, emptySet())
-        val root = layout.placed.first { it.node.id == "root" }
-        assertTrue(layout.placed.all { it.x <= root.x })
-        // الأب في نص أبنائه، فممكن يقع على نفس صف ابن؛ المهم إن الصفوف بتتوزع على الأوراق
-        assertTrue(layout.placed.map { it.y }.distinct().size >= layout.rows)
-        assertTrue(layout.width > 0f)
-        assertTrue(layout.height > 0f)
+    fun collapsedProjectsHideTheirTasks() {
+        val root = MindMapLayout.tree(projects, tasks, MapMode.GLOBAL, null, null, now)
+        val rows = MindMapLayout.flatten(root, MindMapLayout.projectIds(root))
+        assertEquals(6, rows.size) // جذر + فئتين + ٣ مشاريع
+        assertFalse(rows.any { it.node.kind == MapKind.TASK })
+        assertTrue(rows.filter { it.node.kind == MapKind.PROJECT }.all { it.collapsed })
+    }
+
+    @Test
+    fun guidesFollowSiblingPositions() {
+        val root = MindMapLayout.tree(projects, tasks, MapMode.GLOBAL, null, null, now)
+        val rows = MindMapLayout.flatten(root, MindMapLayout.projectIds(root))
+        // «إعلام» عنده أخ بعده، فابنه لازم يورّث خط مستمر
+        val media = rows.first { it.node.label == "إعلام" }
+        assertTrue(media.guides.isEmpty()) // أول مستوى تحت الجذر
+        val mirsad = rows.first { it.node.label == "مِرصد" }
+        assertTrue(mirsad.guides.last())
+        val tagammu = rows.first { it.node.label == "التجمع" }
+        assertFalse(tagammu.guides.last())
     }
 
     @Test
