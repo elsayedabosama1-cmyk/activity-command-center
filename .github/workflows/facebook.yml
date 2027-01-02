@@ -42,41 +42,64 @@ jobs:
               for pid, name, page_id in pages:
                   out['pages'][pid] = prev.get(pid) or {'name': name, 'page_id': page_id, 'status': 'no_token'}
           else:
+              # التوكن في السر هو user token. القراءة من endpoints الصفحات محتاجة page access token،
+              # فبنجيبه من /me/accounts مرة واحدة ونستخدمه لكل صفحة.
+              page_tokens = {}
+              try:
+                  q = urllib.parse.urlencode({'fields': 'id,name,access_token', 'limit': '100', 'access_token': token})
+                  with urllib.request.urlopen('https://graph.facebook.com/v21.0/me/accounts?' + q, timeout=30) as r:
+                      acc = json.loads(r.read().decode('utf-8'))
+                  for a in acc.get('data') or []:
+                      if a.get('id') and a.get('access_token'):
+                          page_tokens[str(a['id'])] = a['access_token']
+              except Exception as e:
+                  out['accounts_error'] = str(e)[:160]
+              out['pages_found'] = len(page_tokens)
+
+              def fetch_posts(page_id, tk):
+                  last = None
+                  for edge in ('published_posts', 'posts'):
+                      q = urllib.parse.urlencode({'fields': 'message,created_time,permalink_url', 'limit': '1', 'access_token': tk})
+                      url = 'https://graph.facebook.com/v21.0/%s/%s?%s' % (page_id, edge, q)
+                      try:
+                          with urllib.request.urlopen(url, timeout=30) as r:
+                              data = json.loads(r.read().decode('utf-8'))
+                          return data.get('data') or [], None
+                      except urllib.error.HTTPError as he:
+                          try:
+                              last = he.read().decode('utf-8')[:200]
+                          except Exception:
+                              last = 'HTTP %s' % he.code
+                      except Exception as e:
+                          last = str(e)[:160]
+                  return None, last
+
               for pid, name, page_id in pages:
                   rec = {'name': name, 'page_id': page_id}
-                  try:
-                      q = urllib.parse.urlencode({
-                          'fields': 'id,message,created_time,permalink_url',
-                          'limit': '1',
-                          'access_token': token,
-                      })
-                      url = f'https://graph.facebook.com/v21.0/{page_id}/posts?{q}'
-                      with urllib.request.urlopen(url, timeout=30) as r:
-                          data = json.loads(r.read().decode('utf-8'))
-                      items = data.get('data') or []
-                      if items:
-                          it = items[0]
-                          rec.update({
-                              'status': 'ok',
-                              'post_at': it.get('created_time'),
-                              'text': (it.get('message') or '')[:180],
-                              'url': it.get('permalink_url') or f'https://www.facebook.com/{page_id}',
-                              'fetched_at': now,
-                          })
-                      else:
-                          rec.update({'status': 'empty', 'fetched_at': now})
-                  except Exception as e:
+                  tk = page_tokens.get(page_id)
+                  if not tk:
                       old = prev.get(pid) or {}
-                      detail = str(e)[:120]
-                      try:
-                          body = e.read().decode('utf-8')[:300]
-                          detail = body
-                      except Exception:
-                          pass
-                      rec.update({'status': 'error', 'error': detail, 'fetched_at': old.get('fetched_at')})
+                      rec.update({'status': 'error', 'error': 'مفيش page access token للصفحة دي في /me/accounts', 'fetched_at': old.get('fetched_at')})
                       for k in ('post_at', 'text', 'url'):
                           if old.get(k):
                               rec[k] = old[k]
+                      out['pages'][pid] = rec
+                      continue
+                  items, err = fetch_posts(page_id, tk)
+                  if items is None:
+                      old = prev.get(pid) or {}
+                      rec.update({'status': 'error', 'error': err or 'فشل السحب', 'fetched_at': old.get('fetched_at')})
+                      for k in ('post_at', 'text', 'url'):
+                          if old.get(k):
+                              rec[k] = old[k]
+                  elif items:
+                      it = items[0]
+                      rec.update({'status': 'ok', 'post_at': it.get('created_time'),
+                                  'text': (it.get('message') or '')[:180],
+                                  'url': it.get('permalink_url') or 'https://www.facebook.com/%s' % page_id,
+                                  'fetched_at': now})
+                  else:
+                      rec.update({'status': 'empty', 'fetched_at': now})
                   out['pages'][pid] = rec
           path.parent.mkdir(parents=True, exist_ok=True)
           path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
