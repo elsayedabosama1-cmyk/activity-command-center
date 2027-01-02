@@ -114,9 +114,10 @@ class MindMapLayoutTest {
     fun guidesFollowSiblingPositions() {
         val root = MindMapLayout.tree(projects, tasks, MapMode.GLOBAL, null, null, now)
         val rows = MindMapLayout.flatten(root, MindMapLayout.projectIds(root))
-        // «إعلام» عنده أخ بعده، فابنه لازم يورّث خط مستمر
+        // «إعلام» عنده أخ بعده (سياسة)، فخطه العمودي بيكمل لتحت
         val media = rows.first { it.node.label == "إعلام" }
-        assertTrue(media.guides.isEmpty()) // أول مستوى تحت الجذر
+        assertEquals(1, media.guides.size)
+        assertTrue(media.guides.last())
         val mirsad = rows.first { it.node.label == "مِرصد" }
         assertTrue(mirsad.guides.last())
         val tagammu = rows.first { it.node.label == "التجمع" }
