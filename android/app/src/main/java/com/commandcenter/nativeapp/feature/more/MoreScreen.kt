@@ -36,6 +36,6 @@ fun MoreScreen(darkTheme: Boolean, onDarkThemeChange: (Boolean) -> Unit) {
             }
             Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
         }
-        Text("المساعدة والدعم وفحص التحديثات في المحور الخامس.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("المساعدة والدعم: elsayed.app.support@gmail.com", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
