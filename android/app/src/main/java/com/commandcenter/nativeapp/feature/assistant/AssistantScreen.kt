@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AssistChip
@@ -255,7 +254,7 @@ fun AssistantScreen(
                     onClick = { listen() },
                     modifier = Modifier.size(48.dp).background(Gold, CircleShape),
                 ) {
-                    Icon(Icons.Filled.Mic, contentDescription = "اتكلم", tint = Color(0xFF0D1E38))
+                    Text("🎤", style = MaterialTheme.typography.titleMedium, color = Color(0xFF0D1E38))
                 }
             }
             Spacer(Modifier.width(4.dp))

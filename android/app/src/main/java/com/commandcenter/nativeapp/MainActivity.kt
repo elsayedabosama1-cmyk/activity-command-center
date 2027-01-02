@@ -112,7 +112,7 @@ private fun AppShell(startTab: Tab, startExtra: String? = null, startQuery: Stri
     // من غير ما تزحم شريط التابات العشرة.
     var extra by remember { mutableStateOf(startExtra) }
     var searchQuery by remember { mutableStateOf(startQuery) }
-    var checkTick by remember { mutableIntStateOf(0) }
+    var checkTick by remember { mutableStateOf(0) }
 
     // فحص التحديث أول ما التطبيق يفتح (مرة كل ٦ ساعات). أي مشكلة في الشبكة أو GitHub
     // بترجع null، فالشاشة بتسكت ومبتزعجش حد.
