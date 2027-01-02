@@ -62,6 +62,13 @@ jobs:
           script: |
             set -e
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            echo "=== am start output:"
+            adb shell am start -W -n com.commandcenter.nativeapp/.MainActivity -e tab home || true
+            sleep 5
+            echo "=== process:"
+            adb shell pidof com.commandcenter.nativeapp || echo "no process"
+            echo "=== logcat (crash):"
+            adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL|com.commandcenter.nativeapp" | tail -60 || true
             mkdir -p docs/native-screens
             for t in home projects engagement more; do
               adb shell am force-stop com.commandcenter.nativeapp || true
