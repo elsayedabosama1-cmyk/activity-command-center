@@ -87,16 +87,32 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-screens-${{ matrix.name }}
+          path: docs/native-screens
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Commit screenshots
         if: always()
         run: |
           git config user.name "feed-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/native-screens
-          git diff --quiet --cached || git commit -m "screens: native axis 1"
-          # الجهازين بيصوّروا في نفس الوقت؛ بنعيد المحاولة عشان لقطات الاتنين توصل
-          for i in 1 2 3 4; do
-            git pull --rebase --autostash || true
-            if git push; then echo "pushed shots"; break; fi
+          PREFIX="${{ matrix.name }}"
+          git add "docs/native-screens/$PREFIX-*.png"
+          git diff --quiet --cached || git commit -m "screens: $PREFIX"
+          # الجهازين بيصوّروا في نفس الوقت، فبنحط لقطاتنا فوق آخر main بدل ما نعمل rebase
+          # على صور الجهاز التاني (الصور مش بتتعملها merge وبتتخانق).
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then echo "pushed shots"; break; fi
+            git fetch origin main || true
+            OUR=$(git rev-parse HEAD)
+            git checkout -B shots FETCH_HEAD || true
+            git checkout "$OUR" -- "docs/native-screens/$PREFIX-*.png" || true
+            git add "docs/native-screens/$PREFIX-*.png"
+            git diff --quiet --cached || git commit -m "screens: $PREFIX"
             sleep 8
           done
