@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -68,7 +69,7 @@ private const val F_OVERDUE = "متأخرة"
 private const val F_DECISION = "بانتظار قرار"
 
 @Composable
-fun TasksScreen() {
+fun TasksScreen(wide: Boolean = false) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) {
         WorkStore.ensureLoaded(ctx)
@@ -95,6 +96,7 @@ fun TasksScreen() {
 
     Rtl {
         TasksContent(
+            wide = wide,
             state = st,
             filter = filter,
             onFilter = { filter = it },
@@ -108,6 +110,7 @@ fun TasksScreen() {
 
 @Composable
 private fun TasksContent(
+    wide: Boolean,
     state: WorkState,
     filter: String,
     onFilter: (String) -> Unit,
@@ -150,6 +153,15 @@ private fun TasksContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.weight(1f))
+                // على الشاشات العريضة الزرار في الهيدر بدل ما يطفو فوق الكروت
+                if (wide) {
+                    Button(onClick = { onShowAdd(true) }) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("مهمة جديدة")
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             FilterRow(
@@ -197,12 +209,14 @@ private fun TasksContent(
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = { onShowAdd(true) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("مهمة جديدة") },
-        )
+        if (!wide) {
+            ExtendedFloatingActionButton(
+                onClick = { onShowAdd(true) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("مهمة جديدة") },
+            )
+        }
     }
 
     if (showAdd) {

@@ -112,7 +112,7 @@ private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier) {
     when (tab) {
         Tab.HOME -> HomeScreen(wide = wide)
         Tab.PROJECTS -> ProjectsScreen()
-        Tab.TASKS -> TasksScreen()
+        Tab.TASKS -> TasksScreen(wide = wide)
         Tab.ENGAGEMENT -> EngagementScreen()
         Tab.MORE -> MoreScreen()
     }
