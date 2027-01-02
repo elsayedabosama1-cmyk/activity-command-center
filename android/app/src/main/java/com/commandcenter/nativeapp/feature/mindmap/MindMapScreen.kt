@@ -16,11 +16,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +63,7 @@ import com.commandcenter.nativeapp.ui.ar
 // كل صف بياخد عرضه الكامل فمفيش عقدة تتقص ولا نص صغير. الطي والفتح بالضغط.
 
 private const val STATUS_ALL = "كل الحالات"
-private val INDENT = 22.dp
+private val INDENT = 26.dp
 
 @Composable
 fun MindMapScreen(wide: Boolean) {
@@ -129,8 +132,8 @@ fun MindMapScreen(wide: Boolean) {
                             onSelect = { name -> projectId = projects.firstOrNull { it.name == name }?.id ?: "" },
                         )
                     }
-                    FilterRow(
-                        options = listOf(STATUS_ALL to "") + listOf(ST_OPEN, ST_DOING, ST_DECISION, ST_STUCK, ST_DONE, ST_CANCELLED, ST_UNSURE).map { it to "" },
+                    ScrollChips(
+                        options = listOf(STATUS_ALL) + listOf(ST_OPEN, ST_DOING, ST_DECISION, ST_STUCK, ST_DONE, ST_CANCELLED, ST_UNSURE),
                         selected = status ?: STATUS_ALL,
                         onSelect = { status = if (it == STATUS_ALL) null else it },
                     )
@@ -197,7 +200,7 @@ private fun TreeRow(row: FlatNode, query: String, labelSize: androidx.compose.ui
         node.overdue -> StateColor.overdue
         else -> tone
     }
-    val guideColor = MaterialTheme.colorScheme.outlineVariant
+    val guideColor = MaterialTheme.colorScheme.outline
     val shape = RoundedCornerShape(12.dp)
 
     Row(
@@ -220,11 +223,11 @@ private fun TreeRow(row: FlatNode, query: String, labelSize: androidx.compose.ui
                 row.guides.forEachIndexed { level, continues ->
                     val x = level * step + step / 2f
                     if (continues) {
-                        drawLine(guideColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.4.dp.toPx())
+                        drawLine(guideColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
                     }
                     if (level == depth - 1) {
-                        drawLine(guideColor, Offset(x, 0f), Offset(x, if (row.isLast) midY else size.height), strokeWidth = 1.4.dp.toPx())
-                        drawLine(guideColor, Offset(x, midY), Offset(size.width, midY), strokeWidth = 1.4.dp.toPx())
+                        drawLine(guideColor, Offset(x, 0f), Offset(x, if (row.isLast) midY else size.height), strokeWidth = 2.dp.toPx())
+                        drawLine(guideColor, Offset(x, midY), Offset(size.width, midY), strokeWidth = 2.dp.toPx())
                     }
                 }
             }
@@ -277,6 +280,20 @@ private fun TreeRow(row: FlatNode, query: String, labelSize: androidx.compose.ui
                     )
                 }
             }
+        }
+    }
+}
+
+// شريط حالات أفقي بيتزحلق بدل ما يلف على ٣ سطور وياخد نص الشاشة على الموبايل.
+@Composable
+private fun ScrollChips(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(options) { label ->
+            FilterChip(
+                selected = label == selected,
+                onClick = { onSelect(label) },
+                label = { Text(label) },
+            )
         }
     }
 }
