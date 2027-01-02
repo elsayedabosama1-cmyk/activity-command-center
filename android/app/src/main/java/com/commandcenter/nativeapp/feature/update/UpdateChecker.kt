@@ -124,7 +124,10 @@ object UpdateChecker {
     // بيرجّع null في أي حالة مشكلة (نت أو GitHub) — الشاشة بتسكت ومبتزعجش.
     suspend fun check(ctx: Context, force: Boolean = false, pretendCurrent: Int? = null): UpdateInfo? {
         if (!force && !shouldCheckNow(ctx)) return null
-        val body = runCatching { httpGet(RELEASES_API) }.getOrNull() ?: return null
+        // الشبكة على IO دايمًا، حتى لو النداء جاي من LaunchedEffect على المين ثريد
+        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { httpGet(RELEASES_API) }.getOrNull()
+        } ?: return null
         markChecked(ctx)
         val current = pretendCurrent ?: currentVersionCode(ctx)
         return runCatching { parseLatestRelease(body, current) }.getOrNull()
