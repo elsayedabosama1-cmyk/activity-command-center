@@ -1,6 +1,8 @@
 package com.commandcenter.nativeapp.data
 
 import android.content.Context
+import com.commandcenter.nativeapp.ui.ar
+import com.commandcenter.nativeapp.ui.arGroup
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
