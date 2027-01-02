@@ -1,0 +1,139 @@
+name: Engagement data
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect engagement (Facebook + YouTube)
+        env:
+          FB_TOKEN: ${{ secrets.FB_USER_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import json, os, re, urllib.request, urllib.parse, urllib.error, datetime, pathlib
+          now = datetime.datetime.now(datetime.timezone.utc)
+          stamp = now.isoformat().replace('+00:00', 'Z')
+          token = os.environ.get('FB_TOKEN', '').strip()
+          out = {'generated_at': stamp, 'facebook': {}, 'youtube': {}, 'definitions': {
+              'engagement': 'تفاعل البوست = لايكات + كومنتات + مشاركات',
+              'week': 'آخر ٧ أيام من وقت السحب'}}
+
+          def get_json(url):
+              req = urllib.request.Request(url, headers={'user-agent': 'acc-engagement'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.loads(r.read().decode('utf-8'))
+
+          def get_html(url):
+              req = urllib.request.Request(url, headers={'user-agent': 'Mozilla/5.0 (compatible; acc-engagement)'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return r.read().decode('utf-8', 'replace')
+
+          # ---- Facebook: page token -> followers + آخر البوستات بتفاعلها ----
+          pages = [('P02', 'مرصد الاقتصادية', '1475210439010063'), ('P03', 'By the way', '111570231877045'),
+                   ('P04', 'بتوقيت المحلة', '892320017458135'), ('P06', 'حزب التجمع الوطني - الغربية', '1171295809393770'),
+                   ('P05', 'أحمد بلال البرلسي', '1579361805610086')]
+          if token:
+              try:
+                  q = urllib.parse.urlencode({'fields': 'id,name,access_token', 'limit': '100', 'access_token': token})
+                  acc = get_json('https://graph.facebook.com/v21.0/me/accounts?' + q)
+                  ptok = {str(a['id']): a['access_token'] for a in acc.get('data') or [] if a.get('access_token')}
+              except Exception as e:
+                  ptok = {}
+                  out['facebook_error'] = str(e)[:160]
+              for pid, name, page_id in pages:
+                  tk = ptok.get(page_id)
+                  if not tk:
+                      continue
+                  rec = {'name': name, 'page_id': page_id, 'fetched_at': stamp}
+                  try:
+                      q = urllib.parse.urlencode({'fields': 'followers_count,fan_count,name', 'access_token': tk})
+                      info = get_json('https://graph.facebook.com/v21.0/%s?%s' % (page_id, q))
+                      rec['followers'] = info.get('followers_count')
+                      rec['fans'] = info.get('fan_count')
+                  except Exception as e:
+                      rec['followers_error'] = str(e)[:120]
+                  try:
+                      q = urllib.parse.urlencode({
+                          'fields': 'id,message,created_time,permalink_url,likes.summary(true).limit(0),comments.summary(true).limit(0),shares',
+                          'limit': '15', 'access_token': tk})
+                      posts = get_json('https://graph.facebook.com/v21.0/%s/posts?%s' % (page_id, q)).get('data') or []
+                      rows = []
+                      week = {'likes': 0, 'comments': 0, 'shares': 0, 'posts': 0}
+                      cut = now - datetime.timedelta(days=7)
+                      for p in posts:
+                          likes = ((p.get('likes') or {}).get('summary') or {}).get('total_count')
+                          comments = ((p.get('comments') or {}).get('summary') or {}).get('total_count')
+                          shares = (p.get('shares') or {}).get('count')
+                          row = {'at': p.get('created_time'), 'url': p.get('permalink_url'),
+                                 'text': (p.get('message') or '')[:120]}
+                          if likes is not None: row['likes'] = likes
+                          if comments is not None: row['comments'] = comments
+                          if shares is not None: row['shares'] = shares
+                          if likes is not None and comments is not None:
+                              row['engagement'] = likes + comments + (shares or 0)
+                          rows.append(row)
+                          try:
+                              when = datetime.datetime.fromisoformat((p.get('created_time') or '').replace('+0000', '+00:00'))
+                              if when >= cut:
+                                  week['posts'] += 1
+                                  week['likes'] += likes or 0
+                                  week['comments'] += comments or 0
+                                  week['shares'] += shares or 0
+                          except Exception:
+                              pass
+                      rec['posts'] = rows[:10]
+                      if week['posts']:
+                          rec['week'] = week
+                  except Exception as e:
+                      rec['posts_error'] = str(e)[:120]
+                  out['facebook'][pid] = rec
+
+          # ---- YouTube: RSS للفيديوهات + قراءة الأرقام من صفحة الفيديو ----
+          CH = 'UC_AaGEyOmpe8bmDF1iQDRkg'
+          try:
+              xml = get_html('https://www.youtube.com/feeds/videos.xml?channel_id=' + CH)
+              ids = re.findall(r'<yt:videoId>([^<]+)</yt:videoId>', xml)[:10]
+              titles = re.findall(r'<title>([^<]*)</title>', xml)[1:]
+              vids = []
+              subs = None
+              for i, vid in enumerate(ids):
+                  rec = {'id': vid, 'url': 'https://www.youtube.com/watch?v=' + vid,
+                         'title': (titles[i] if i < len(titles) else '')}
+                  try:
+                      html = get_html('https://www.youtube.com/watch?v=' + vid)
+                      mv = re.search(r'"viewCount":"(\d+)"', html)
+                      if mv: rec['views'] = int(mv.group(1))
+                      ml = re.search(r'like this video along with ([\d,]+) other', html)
+                      if ml: rec['likes'] = int(ml.group(1).replace(',', '')) + 1
+                      if subs is None:
+                          ms = re.search(r'"subscriberCountText":\{"accessibility":\{"accessibilityData":\{"label":"([^"]+)"', html)
+                          if ms: subs = ms.group(1)
+                      rec['fetched_at'] = stamp
+                  except Exception as e:
+                      rec['error'] = str(e)[:100]
+                  vids.append(rec)
+              out['youtube'] = {'channel': {'id': CH, 'handle': '@mirsad.economy', 'subscribers_text': subs}, 'videos': vids, 'fetched_at': stamp}
+          except Exception as e:
+              out['youtube_error'] = str(e)[:160]
+
+          p = pathlib.Path('data/engagement.json'); p.parent.mkdir(parents=True, exist_ok=True)
+          p.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+          print('fb pages', len(out['facebook']), 'yt videos', len((out['youtube'] or {}).get('videos') or []))
+          PYCODE
+      - name: Commit if changed
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/engagement.json
+          git diff --quiet --cached || git commit -m "engagement: تحديث التفاعلات"
+          git pull --rebase --autostash || true
+          git push || true

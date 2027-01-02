@@ -516,12 +516,12 @@ function Decisions({ d, ops, push, open }: any) {
     const last: Record<string, string> = {};
     (ops || []).forEach((o: any) => { if (o.t === 'status' && o.kind === 'task') last[o.id] = o.to; });
     const done = Object.entries(last).map(([id, to]) => ({ t: d.tasks.find((x: Rec) => x.id === id), to })).filter((x) => x.t);
-    const text = done.length ? 'قراراتي على المهام:\n' + done.map((x) => `${x.t.id} ${DEC_LABEL[x.to] || x.to}: ${x.t.description.slice(0, 60)}`).join('\n') : '';
+    const text = done.length ? 'قراراتي على المهام:\n' + done.map((x) => `${DEC_LABEL[x.to] || x.to}: ${x.t.description.slice(0, 60)}`).join('\n') : '';
     const decide = (t: Rec, to: string) => push({ t: 'status', at: new Date().toISOString(), kind: 'task', id: t.id, to });
     const send = async () => { try { if ((navigator as any).share) { await (navigator as any).share({ text }); setShared('تم فتح المشاركة: اختر المحادثة معي.'); } else setShared('المشاركة غير متاحة هنا: استخدم زر النسخ ثم ألصقها في المحادثة.'); } catch { setShared('أُلغيت المشاركة. تقدر تنسخ النص بدلها.'); } };
     return <Sec title={`تحتاج قرارك (${pending.length})`}>
-        <p className="cc-note">اضغط قرارا واحدا لكل مهمة: «كمّل الشغل في النقطة دي» تبقى شغالة وأكمّلها، «تمت» تُقفل كمكتملة، «ألغِ» تُلغى. القرار يظهر في الملخص تحت على طول، وابعته في نفس الجلسة: لو قفلت الصفحة قبل الإرسال، القرار يضيع.</p>
-        {pending.length === 0 ? <Empty t="لا مهام تنتظر قرارك" /> : <div className="cc-dec">{pending.map((t: Rec) => <div key={t.id} className="cc-card cc-decrow"><div><button type="button" className="cc-link" onClick={() => open('task', t.id)}>{t.description}</button><small>{t.id} · {pname(d, t.project)} · <Badge s={t.status} /></small>
+        <p className="cc-note">اضغط قرارا واحدا لكل مهمة: «كمّل الشغل في النقطة دي» تبقى شغالة وأكمّلها، «تمت» تُقفل كمكتملة، «ألغِ» تُلغى. القرار بيتحفظ على جهازك فورًا ويظهر في الملخص تحت.</p>
+        {pending.length === 0 ? <Empty t="لا مهام تنتظر قرارك" /> : <div className="cc-dec">{pending.map((t: Rec) => <div key={t.id} className="cc-card cc-decrow"><div><button type="button" className="cc-link" onClick={() => open('task', t.id)}>{t.description}</button><small>{pname(d, t.project)} · <Badge s={t.status} /></small>
                 {(t.missing || []).length > 0 && <small className="cc-miss"><b>ناقص عندي:</b> {t.missing.join(' · ')}</small>}
                 <details className="cc-ctx"><summary>ما لدي عن هذه المهمة</summary><ul>
                     <li>الخطوة التالية: {t.nextAction || 'غير مسجلة'}</li>
