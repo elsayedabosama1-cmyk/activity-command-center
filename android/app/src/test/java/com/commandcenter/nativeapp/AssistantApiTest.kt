@@ -56,6 +56,26 @@ class AssistantApiTest {
     }
 
     @Test
+    fun theReal500InternalErrorIsReportedAsBusyNotOffline() {
+        // ده الرد الحقيقي المرصود من الخادم النهاردة: 500 internal_error مش 503
+        val api = AssistantApi(
+            store = MemoryStore(),
+            transport = FakeTransport { AssistantResponse(500, """{"error":"internal_error","message":"تعذر إكمال الطلب."}""") },
+            forcedInstallId = "cc-test",
+            deviceSeed = "test",
+        )
+        try {
+            api.load()
+            fail("لازم يرمي استثناء على 500")
+        } catch (e: AssistantException) {
+            assertEquals(500, e.code)
+            assertEquals(AssistantFailure.TITLE_QUOTA, AssistantFailure.title(e.code, e.body))
+            assertTrue(e.message!!.contains("٢ بعد الفجر"))
+            assertTrue(e.message!!.contains("تعذر إكمال الطلب"))
+        }
+    }
+
+    @Test
     fun whenTheApiAnswersTheScreenGetsRealData() {
         val store = MemoryStore()
         val transport = FakeTransport { req ->

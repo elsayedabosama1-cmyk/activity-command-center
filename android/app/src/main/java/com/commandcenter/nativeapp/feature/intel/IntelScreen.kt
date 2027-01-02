@@ -62,11 +62,11 @@ private const val TYPE_ALL = "الكل"
 private const val CAT_ALL = "كل التصنيفات"
 
 @Composable
-fun IntelScreen(wide: Boolean) {
+fun IntelScreen(wide: Boolean, initialQuery: String = "") {
     val ctx = LocalContext.current
     val state by LiveIntel.state.collectAsStateWithLifecycle()
     var refreshKey by remember { mutableIntStateOf(0) }
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     var kind by remember { mutableStateOf(TYPE_ALL) }
     var cat by remember { mutableStateOf(CAT_ALL) }
     var openHit by remember { mutableStateOf<String?>(null) }

@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
         val startKey = intent?.getStringExtra("tab")
         val startTab = Tab.entries.firstOrNull { it.key == startKey } ?: Tab.HOME
         val startExtra = startKey?.takeIf { key -> key in EXTRA_KEYS }
+        // بحث جاهز في الاستخبارات (بتستخدمه اللقطات الآلية): -e q "مصر"
+        val startQuery = intent?.getStringExtra("q").orEmpty()
         setContent {
             // الثيم بقى مسؤول عن نفسه: غامق افتراضي، والفاتح اختيار محفوظ (ThemeMode).
             CommandCenterTheme {
@@ -85,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 // فالـNavigationRail يقف على اليمين (بداية السطر) مش الشمال.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(modifier = Modifier.fillMaxSize()) {
-                        AppShell(startTab, startExtra)
+                        AppShell(startTab, startExtra, startQuery)
                     }
                 }
             }
@@ -97,7 +99,7 @@ class MainActivity : ComponentActivity() {
 private val EXTRA_KEYS = setOf("videos", "repos", "audit")
 
 @Composable
-private fun AppShell(startTab: Tab, startExtra: String? = null) {
+private fun AppShell(startTab: Tab, startExtra: String? = null, startQuery: String = "") {
     var tab by remember { mutableStateOf(startTab) }
     // شاشات زيادة من نسخة الويب (فيديوهات، مستودعات، تدقيق) بتتفتح من «المزيد»
     // من غير ما تزحم شريط التابات العشرة.
@@ -119,7 +121,7 @@ private fun AppShell(startTab: Tab, startExtra: String? = null) {
                 if (extra != null) {
                     ExtraScreen(extra!!, onBack = { extra = null })
                 } else {
-                    Screen(tab, wide, onGo = { next -> tab = next }, onExtra = { extra = it })
+                    Screen(tab, wide, onGo = { next -> tab = next }, onExtra = { extra = it }, query = startQuery)
                 }
             }
         } else {
@@ -140,7 +142,7 @@ private fun AppShell(startTab: Tab, startExtra: String? = null) {
                 if (extra != null) {
                     ExtraScreen(extra!!, onBack = { extra = null }, modifier = Modifier.padding(inner))
                 } else {
-                    Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next }, onExtra = { extra = it })
+                    Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next }, onExtra = { extra = it }, query = startQuery)
                 }
             }
         }
@@ -154,6 +156,7 @@ private fun Screen(
     modifier: Modifier = Modifier,
     onGo: (Tab) -> Unit = {},
     onExtra: (String) -> Unit = {},
+    query: String = "",
 ) {
     when (tab) {
         Tab.HOME -> HomeScreen(wide = wide)
@@ -162,7 +165,7 @@ private fun Screen(
         Tab.ENGAGEMENT -> EngagementScreen()
         Tab.MAPS -> MindMapScreen(wide = wide)
         Tab.INDICATORS -> IndicatorsScreen(wide = wide)
-        Tab.INTEL -> IntelScreen(wide = wide)
+        Tab.INTEL -> IntelScreen(wide = wide, initialQuery = query)
         Tab.MONITOR -> MonitorScreen()
         Tab.ASSISTANT -> AssistantScreen(wide = wide)
         Tab.MORE -> MoreScreen(

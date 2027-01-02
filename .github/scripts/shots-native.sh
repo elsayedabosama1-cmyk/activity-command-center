@@ -42,6 +42,12 @@ for t in home projects tasks engagement maps indicators intel monitor assistant 
     sleep 5
   done
 done
+# لقطة بحث الاستخبارات: بنفتح الشاشة وبحث جاهز فيها (مصر) عشان النتايج تبان
+adb shell am force-stop com.commandcenter.nativeapp >/dev/null 2>&1 || true
+adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab intel -e q "مصر" >/dev/null 2>&1 || true
+sleep 18
+adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}intel-search.png" || true
+
 # لقطة شاشة «عن التطبيق»: بننزل لآخر «المزيد» عشان الشعار الكامل يبان
 adb shell am force-stop com.commandcenter.nativeapp >/dev/null 2>&1 || true
 adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab more >/dev/null 2>&1 || true
