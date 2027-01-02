@@ -88,7 +88,6 @@ internal object HomeRows {
         var bestName = ""
         var bestAt = 0L
         var bestUrl: String? = null
-        var bestMsg = ""
         val keys = repos.keys()
         while (keys.hasNext()) {
             val repo = repos.optJSONObject(keys.next()) ?: continue
@@ -97,15 +96,15 @@ internal object HomeRows {
                 bestAt = at
                 bestName = repo.optString("full_name").trim()
                 bestUrl = repo.optString("url").takeIf { it.isNotBlank() }
-                bestMsg = repo.optJSONObject("last_commit")?.optString("message") ?: ""
             }
         }
         if (bestName.isEmpty()) return null
-        val firstLine = bestMsg.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+        // اسم المستودع لاتيني جوه واجهة عربية: بنعزله بـLRI/PDI عشان ما يتقلبش
+        val isolated = "\u2066" + bestName + "\u2069"
         return NowRow(
             key = "gh",
             label = "آخر تحديث على GitHub",
-            text = if (firstLine.isEmpty()) bestName else bestName + " — " + firstLine,
+            text = isolated,
             source = "GitHub",
             atMillis = bestAt,
             fetchedMillis = fetchedAt,
