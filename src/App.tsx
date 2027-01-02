@@ -11,7 +11,7 @@ import { MindMap } from './MindMap';
 import { fetchLive, readCache, timeShort, timeAgo, type LiveSnapshot } from './platform/live-feed';
 import { fetchProjectActivity, isStale, type ActivityMap } from './platform/live-activity';
 import { fetchReviewData, PROJECT_REPOS, RUN_AR, type ReviewData, type RepoReview } from './platform/github-review';
-import { fetchEngagement, engagementOf, formatFetched, num, type EngagementData, type FbPage, type YtVideo } from './platform/engagement';
+import { fetchEngagement, engagementOf, formatFetched, num, ar, type EngagementData, type FbPage, type YtVideo } from './platform/engagement';
 import { APP_VERSION, checkForUpdate, dismissBanner, shouldShowBanner, type CheckState } from './platform/update-checker';
 import { HelpSupportScreen } from './platform/help-support';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
@@ -650,11 +650,12 @@ function Engagement() {
     const vWorst = withViews.length ? withViews.reduce((a, b) => ((b.views as number) < (a.views as number) ? b : a)) : null;
     const subs = data.youtube && data.youtube.channel && data.youtube.channel.subscribers_text;
     return <>
-        <Sec title={`التفاعلات (${pages.length} صفحة · ${videos.length} فيديو)`}>
-            <p className="cc-note">كل رقم جنبه وقت سحبه من المصدر. الرقم اللي المصدر مش بيرجّعه بيتشال خالص، مش بيتحول لصفر ولا شرطة. السحب بيتم كل ٣٠ دقيقة من GitHub Actions.</p>
-            <div className="cc-note" style={{ marginBottom: 8 }}>
-                فيسبوك: {data.facebook && Object.values(data.facebook).some((p) => p.fetched_at) ? 'آخر سحب ' + formatFetched(Object.values(data.facebook).find((p) => p.fetched_at)?.fetched_at) : 'مفيش سحب ناجح'} · يوتيوب: {data.youtube && data.youtube.fetched_at ? 'آخر سحب ' + formatFetched(data.youtube.fetched_at) : 'مفيش سحب ناجح'}
-            </div>
+        <Sec title={`التفاعلات (${ar(pages.length)} صفحة · ${ar(videos.length)} فيديو)`}>
+            <p className="cc-note">كل رقم جنبه وقت سحبه من المصدر، والرقم اللي المصدر مش بيرجّعه مش بيتعرض.</p>
+            {(() => { const fbAt = Object.values(data.facebook || {}).find((p) => p.fetched_at)?.fetched_at; return <>
+                <div className="cc-note">آخر سحب فيسبوك: {fbAt ? formatFetched(fbAt) : 'مفيش سحب ناجح'}</div>
+                <div className="cc-note" style={{ marginBottom: 8 }}>آخر سحب يوتيوب: {data.youtube && data.youtube.fetched_at ? formatFetched(data.youtube.fetched_at) : 'مفيش سحب ناجح'}</div>
+            </>; })()}
             {(best || worst) && <div className="cc-card">
                 <b>آخر ٧ أيام</b>
                 {best && <div><small>الأقوى: {best.p.name} · إجمالي تفاعل {num(best.e)} (لايك {num(best.p.week?.likes)} · كومنت {num(best.p.week?.comments)} · شير {num(best.p.week?.shares)})</small></div>}
@@ -670,16 +671,16 @@ function Engagement() {
                 </div>)}
             </div>
         </Sec>
-        <Sec title={`يوتيوب (${videos.length} فيديو)`}>
-            {subs ? <p className="cc-note">مشتركين القناة: {subs}، كما هو مكتوب في صفحة القناة.</p> : <p className="cc-note">عدد المشتركين مش ظاهر من المصدر دلوقتي، فمش بيتعرض.</p>}
+        <Sec title={`يوتيوب (${ar(videos.length)} فيديو)`}>
+            {subs ? <p className="cc-note">مشتركين القناة: {ar(subs)}، كما هو مكتوب في صفحة القناة.</p> : <p className="cc-note">عدد المشتركين مش ظاهر من المصدر دلوقتي، فمش بيتعرض.</p>}
             {(vBest || vWorst) && <div className="cc-card">
                 <b>آخر ٧ أيام (بالفيديوهات المنشورة)</b>
-                {vBest && <div><small>الأقوى: {vBest.title} · {num(vBest.views)} مشاهدة</small></div>}
-                {vWorst && vBest && vWorst.id !== vBest.id && <div><small>الأضعف: {vWorst.title} · {num(vWorst.views)} مشاهدة</small></div>}
+                {vBest && <div><small>الأقوى: {ar(vBest.title || '')} · {num(vBest.views)} مشاهدة</small></div>}
+                {vWorst && vBest && vWorst.id !== vBest.id && <div><small>الأضعف: {ar(vWorst.title || '')} · {num(vWorst.views)} مشاهدة</small></div>}
             </div>}
             <div className="cc-grid">
                 {videos.map((v) => <div key={v.id} className="cc-card">
-                    <a href={v.url} target="_blank" rel="noreferrer"><b>{v.title || v.id}</b></a>
+                    <a href={v.url} target="_blank" rel="noreferrer"><b>{ar(v.title || v.id)}</b></a>
                     {typeof v.views === 'number' && <div><small>مشاهدات: {num(v.views)}</small></div>}
                     {typeof v.likes === 'number' && <div><small>لايكات: {num(v.likes)}</small></div>}
                     {v.fetched_at && <small>سحب: {formatFetched(v.fetched_at)}</small>}

@@ -12,7 +12,7 @@
 // ============================================================================
 
 export const RELEASE_REPO = 'elsayedabosama1-cmyk/activity-command-center';
-export const APP_VERSION = { name: '1.5.2', code: 14 };
+export const APP_VERSION = { name: '1.5.3', code: 15 };
 
 const API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
 const LAST_CHECK_KEY = 'acc-update-check.v1';

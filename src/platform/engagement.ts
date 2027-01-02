@@ -36,9 +36,13 @@ export const formatFetched = (iso?: string) => {
     if (!iso) return '';
     const t = Date.parse(iso);
     if (!isFinite(t)) return '';
-    return new Intl.DateTimeFormat('ar-EG', {
+    return ar(new Intl.DateTimeFormat('ar-EG', {
         timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-    }).format(new Date(t));
+    }).format(new Date(t)));
 };
 
-export const num = (n?: number | null) => (typeof n === 'number' && isFinite(n) ? new Intl.NumberFormat('ar-EG').format(n) : null);
+const AR = '٠١٢٣٤٥٦٧٨٩';
+// كل رقم في الشاشة عربي-هندي، سواء رقم من عندنا أو رقم جوه نص جاي من المصدر
+export const ar = (v: string | number) => String(v).replace(/[0-9]/g, (d) => AR[Number(d)]);
+export const num = (n?: number | null) =>
+    typeof n === 'number' && isFinite(n) ? ar(new Intl.NumberFormat('en-US').format(n)) : null;
