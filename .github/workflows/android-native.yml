@@ -48,35 +48,6 @@ jobs:
       - name: Report APK
         run: ls -l android/app/build/outputs/apk/debug/
 
-      - name: Emulator diagnostics
-        run: |
-          echo "== KVM =="; ls -l /dev/kvm || true
-          echo "== CPU =="; grep -c -E 'vmx|svm' /proc/cpuinfo || true
-          echo "== SDK =="; ls "$ANDROID_HOME" || true
-          echo "== emulator =="; ls "$ANDROID_HOME/emulator/emulator" || true
-          "$ANDROID_HOME/emulator/emulator" -version 2>&1 | head -5 || true
-          echo "== accel =="; "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 | head -5 || true
-
-      - name: Emulator screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          script: |
-            set -e
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            mkdir -p docs/native-screens
-            for t in home projects engagement more; do
-              adb shell am force-stop com.commandcenter.nativeapp || true
-              adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab $t
-              sleep 7
-              adb exec-out screencap -p > docs/native-screens/$t.png
-            done
-            ls -l docs/native-screens
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -84,12 +55,3 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-
-      - name: Commit screenshots
-        run: |
-          git config user.name "feed-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add docs/native-screens
-          git diff --quiet --cached || git commit -m "screens: native axis 1"
-          git pull --rebase --autostash || true
-          git push || true
