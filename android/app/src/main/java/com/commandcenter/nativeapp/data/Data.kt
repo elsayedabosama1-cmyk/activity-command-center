@@ -1,6 +1,8 @@
 package com.commandcenter.nativeapp.data
 
 import android.content.Context
+import com.commandcenter.nativeapp.ui.ar
+import com.commandcenter.nativeapp.ui.arGroup
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -103,14 +105,15 @@ fun loadHome(ctx: Context): HomeData {
     sources += SourceState("أخبار مِرصد", newsErr == null, newsAt, newsErr)
     if (newsBody != null) {
         try {
-            val arr = JSONObject(newsBody).optJSONArray("items") ?: JSONArray()
+            // شكل الملف الحقيقي: { "news": [ { "t": عنوان, "at": وقت, "src": مصدر, "srcUrl": رابط } ] }
+            val arr = JSONObject(newsBody).optJSONArray("news") ?: JSONArray()
             for (i in 0 until minOf(arr.length(), 4)) {
                 val o = arr.optJSONObject(i) ?: continue
                 rows += FeedRow(
-                    text = o.optString("title").ifBlank { "خبر بدون عنوان" },
-                    source = "أخبار مِرصد",
-                    at = parseIso(o.optString("published_at")) ?: parseIso(o.optString("at")),
-                    url = o.optString("url").takeIf { it.isNotBlank() },
+                    text = o.optString("t").ifBlank { "خبر بدون عنوان" },
+                    source = (o.optString("src").ifBlank { "أخبار مِرصد" }),
+                    at = parseIso(o.optString("at")),
+                    url = o.optString("srcUrl").takeIf { it.isNotBlank() },
                 )
             }
             if (arr.length() > 0) stats += StatCard("أخبار مِرصد", arGroup(arr.length().toLong()), "في آخر سحب")
@@ -123,8 +126,8 @@ fun loadHome(ctx: Context): HomeData {
     if (goldBody != null) {
         try {
             val o = JSONObject(goldBody)
-            val g21 = o.optJSONObject("gold")?.optDouble("karat21", Double.NaN)?.takeIf { !it.isNaN() }
-                ?: o.optDouble("karat21", Double.NaN).takeIf { !it.isNaN() }
+            // شكل الملف الحقيقي: { "gold21": 5605, "gold24": 6406, "updatedAt": "...", "currency": "EGP" }
+            val g21 = o.optDouble("gold21", Double.NaN).takeIf { !it.isNaN() }
             if (g21 != null) {
                 rows += FeedRow("الذهب عيار ٢١: " + arGroup(g21.toLong()) + " ج.م", "أسعار الذهب", goldAt)
                 stats += StatCard("الذهب عيار ٢١", arGroup(g21.toLong()), "جنيه للجرام")
