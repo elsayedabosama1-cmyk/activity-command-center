@@ -67,7 +67,13 @@ jobs:
                           rec.update({'status': 'empty', 'fetched_at': now})
                   except Exception as e:
                       old = prev.get(pid) or {}
-                      rec.update({'status': 'error', 'error': str(e)[:120], 'fetched_at': old.get('fetched_at')})
+                      detail = str(e)[:120]
+                      try:
+                          body = e.read().decode('utf-8')[:300]
+                          detail = body
+                      except Exception:
+                          pass
+                      rec.update({'status': 'error', 'error': detail, 'fetched_at': old.get('fetched_at')})
                       for k in ('post_at', 'text', 'url'):
                           if old.get(k):
                               rec[k] = old[k]
@@ -82,4 +88,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/facebook.json
           git diff --quiet --cached || git commit -m "facebook: تحديث آخر بوست لكل صفحة"
-          git push
+          git pull --rebase --autostash || true
+          git push || true

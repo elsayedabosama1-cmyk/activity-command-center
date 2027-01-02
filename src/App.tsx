@@ -542,6 +542,21 @@ function ReviewPanel({ projectId, d, data, onClose, push }: any) {
                     <button type="button" className="cc-btn" onClick={() => askReview(full)}>اطلب مراجعة</button>
                 </div>;
             })}
+            {data && (() => {
+                const mapped = new Set(Object.values(PROJECT_REPOS).flat());
+                const others = Object.keys(data.repos || {}).filter((f) => !mapped.has(f));
+                if (!others.length) return null;
+                return <div className="cc-review-repo">
+                    <div className="cc-row"><b>مستودعات تانية في الحسابات ({others.length})</b></div>
+                    {others.map((full) => { const r = data.repos[full]; return <div key={full} className="cc-facts">
+                        <span dir="ltr">{full}</span>
+                        <span>{r?.last_commit ? r.last_commit.message.slice(0, 50) : 'مفيش كوميت'}</span>
+                        <span>{r?.last_commit ? fmtDate(r.last_commit.date) : ''}</span>
+                        <a href={'https://github.com/' + full} target="_blank" rel="noreferrer noopener">فتح ↗</a>
+                        <button type="button" className="cc-link" onClick={() => askReview(full)}>اطلب مراجعة</button>
+                    </div>; })}
+                </div>;
+            })()}
             <p className="cc-note">البيانات دي بتتسحب من GitHub كل ٣٠ دقيقة وتتحفظ في المستودع؛ مفيش أي توكن جوه التطبيق. «اطلب مراجعة» بتضيف مهمة في قايمة المهام.</p>
         </Sec>
     </div>;
