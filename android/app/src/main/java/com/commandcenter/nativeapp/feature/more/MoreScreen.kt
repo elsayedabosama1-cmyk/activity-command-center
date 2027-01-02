@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.commandcenter.nativeapp.feature.projects.OutlineCard
 import com.commandcenter.nativeapp.feature.projects.Rtl
 import com.commandcenter.nativeapp.ui.ThemePref
+import com.commandcenter.nativeapp.feature.update.UpdateSection
 import com.commandcenter.nativeapp.ui.ar
+import com.commandcenter.nativeapp.feature.update.UpdateSection
 import com.commandcenter.nativeapp.ui.arGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,16 +54,11 @@ import java.net.URL
 
 private const val SUPPORT_EMAIL = "elsayed.app.support@gmail.com"
 private const val POLICY_URL = "https://elsayed-app-support.github.io/policies/activity-command-center.html"
-private const val RELEASES_API =
-    "https://api.github.com/repos/elsayedabosama2/activity-command-center/releases/latest"
-
 @Composable
 fun MoreScreen(onOpenTab: (String) -> Unit = {}, onOpenExtra: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     var dark by remember { mutableStateOf(ThemePref.isDark(ctx)) }
     val scope = rememberCoroutineScope()
-    var checking by remember { mutableStateOf(false) }
-    var checkLine by remember { mutableStateOf<String?>(null) }
 
     val versionName = remember {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
@@ -92,26 +89,6 @@ fun MoreScreen(onOpenTab: (String) -> Unit = {}, onOpenExtra: (String) -> Unit =
         }
     }
 
-    fun checkNow() {
-        if (checking) return
-        checking = true
-        checkLine = "بنفحص…"
-        scope.launch {
-            val result = runCatching {
-                val body = withContext(Dispatchers.IO) { httpGet(RELEASES_API) }
-                val rel = JSONObject(body)
-                val tag = rel.optString("tag_name", "")
-                val fromTag = Regex("vc(\\d+)", RegexOption.IGNORE_CASE)
-                    .find(tag)?.groupValues?.getOrNull(1)?.toIntOrNull()
-                val fromBody = Regex("versionCode[^0-9]{0,12}(\\d+)", RegexOption.IGNORE_CASE)
-                    .find(rel.optString("body", ""))?.groupValues?.getOrNull(1)?.toIntOrNull()
-                val latest = fromTag ?: fromBody ?: 0
-                if (latest > versionCode) "فيه نسخة أحدث منشورة: " + tag else "إنت على آخر نسخة منشورة."
-            }.getOrElse { "تعذر الفحص دلوقتي — اتأكد من الإنترنت وجرّب تاني." }
-            checkLine = result
-            checking = false
-        }
-    }
 
     Rtl {
         Column(
@@ -237,34 +214,7 @@ fun MoreScreen(onOpenTab: (String) -> Unit = {}, onOpenExtra: (String) -> Unit =
                 onClick = { openMail() },
             )
 
-            OutlineCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = "فحص التحديثات",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "بيقرأ آخر إصدار منشور على GitHub ويقارنه بالنسخة اللي على الجهاز.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val line = checkLine
-                    if (line != null) {
-                        Text(
-                            text = ar(line),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    TextButton(onClick = { checkNow() }, enabled = !checking) {
-                        Text(if (checking) "بيبحث…" else "افحص دلوقتي")
-                    }
-                }
-            }
+            UpdateSection()
 
             MoreSection(
                 title = "سياسة الخصوصية",
@@ -365,19 +315,3 @@ private fun MoreSection(
     }
 }
 
-private fun httpGet(url: String): String {
-    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 12000
-        readTimeout = 12000
-        requestMethod = "GET"
-        setRequestProperty("Accept", "application/vnd.github+json")
-        setRequestProperty("User-Agent", "command-center-native")
-    }
-    try {
-        val code = conn.responseCode
-        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
-        return conn.inputStream.bufferedReader().use { it.readText() }
-    } finally {
-        conn.disconnect()
-    }
-}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- الـAPK اللي بينزل جوه مجلد التطبيق، والـFileProvider بيفتحه للمثبّت -->
+    <external-files-path name="updates" path="updates/" />
+</paths>

@@ -48,6 +48,13 @@ adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab intel -e 
 sleep 18
 adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}intel-search.png" || true
 
+# لقطة شاشة التحديث: بنفتح التطبيق بطلب «اعرض التحديث» (update_demo=1) عشان نافذة
+# التحديث تظهر ببيانات آخر إصدار منشور فعلًا.
+adb shell am force-stop com.commandcenter.nativeapp >/dev/null 2>&1 || true
+adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab home -e update_demo 1 >/dev/null 2>&1 || true
+sleep 16
+adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}update.png" || true
+
 # لقطة شاشة «عن التطبيق»: بننزل لآخر «المزيد» عشان الشعار الكامل يبان
 adb shell am force-stop com.commandcenter.nativeapp >/dev/null 2>&1 || true
 adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab more >/dev/null 2>&1 || true

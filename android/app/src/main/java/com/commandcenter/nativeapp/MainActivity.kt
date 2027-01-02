@@ -35,6 +35,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
@@ -51,6 +53,9 @@ import com.commandcenter.nativeapp.feature.intel.IntelScreen
 import com.commandcenter.nativeapp.feature.mindmap.MindMapScreen
 import com.commandcenter.nativeapp.feature.monitor.MonitorScreen
 import com.commandcenter.nativeapp.feature.more.MoreScreen
+import com.commandcenter.nativeapp.feature.update.UpdateChecker
+import com.commandcenter.nativeapp.feature.update.UpdateDialog
+import com.commandcenter.nativeapp.feature.update.UpdateInfo
 import com.commandcenter.nativeapp.feature.projects.ProjectsScreen
 import com.commandcenter.nativeapp.feature.tasks.TasksScreen
 import com.commandcenter.nativeapp.ui.CommandCenterTheme
@@ -100,10 +105,31 @@ private val EXTRA_KEYS = setOf("videos", "repos", "audit")
 
 @Composable
 private fun AppShell(startTab: Tab, startExtra: String? = null, startQuery: String = "") {
+    val ctx = LocalContext.current
     var tab by remember { mutableStateOf(startTab) }
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     // شاشات زيادة من نسخة الويب (فيديوهات، مستودعات، تدقيق) بتتفتح من «المزيد»
     // من غير ما تزحم شريط التابات العشرة.
     var extra by remember { mutableStateOf(startExtra) }
+
+    // فحص التحديث أول ما التطبيق يفتح (مرة كل ٦ ساعات). أي مشكلة في الشبكة أو GitHub
+    // بترجع null، فالشاشة بتسكت ومبتزعجش حد.
+    LaunchedEffect(Unit) {
+        val demoCode = (ctx as? android.app.Activity)?.intent?.getStringExtra("update_demo")?.toIntOrNull()
+        val info = runCatching { UpdateChecker.check(ctx, force = demoCode != null, pretendCurrent = demoCode) }.getOrNull()
+        if (info != null && !UpdateChecker.isSkipped(ctx, info.versionCode)) updateInfo = info
+    }
+    updateInfo?.let { info ->
+        UpdateDialog(
+            ctx = ctx,
+            info = info,
+            onDismiss = { updateInfo = null },
+            onSkip = {
+                UpdateChecker.skip(ctx, info.versionCode)
+                updateInfo = null
+            },
+        )
+    }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         if (wide) {
