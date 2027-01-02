@@ -11,12 +11,14 @@ import { MindMap } from './MindMap';
 import { fetchLive, readCache, timeShort, timeAgo, type LiveSnapshot } from './platform/live-feed';
 import { fetchProjectActivity, isStale, type ActivityMap } from './platform/live-activity';
 import { fetchReviewData, PROJECT_REPOS, RUN_AR, type ReviewData, type RepoReview } from './platform/github-review';
+import { APP_VERSION, checkForUpdate, dismissBanner, shouldShowBanner, type CheckState } from './platform/update-checker';
+import { HelpSupportScreen } from './platform/help-support';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
 const NAV: [string, string, string][] = [
     ['overview', 'الرئيسية', '◈'], ['mediaops', 'إدارة المشروعات الإعلامية', '▣'], ['newsintel', 'الرصد والتحليل والتنبؤ', '⌕'], ['projects', 'المشروعات', '▤'], ['mindmap', 'الخرائط الذهنية', '✺'], ['tasks', 'المهام', '☑'],
-    ['videos', 'الفيديوهات', '▶'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['log', 'سجل النشاط', '≣'],
+    ['videos', 'الفيديوهات', '▶'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['help', 'المساعدة والدعم', '⛨'], ['log', 'سجل النشاط', '≣'],
     ['intel', 'الذكاء', '✦'], ['files', 'الملفات', '❐'], ['audit', 'التدقيق اليومي', '✔'], ['settings', 'الإعدادات', '⚙'],
 ];
 const NAV_SHORT: Record<string, string> = { overview: 'الرئيسية', mediaops: 'الإعلامي', newsintel: 'الرصد', projects: 'المشروعات', mindmap: 'الخرائط' };
@@ -72,6 +74,14 @@ export function App() {
     const [activity, setActivity] = useState<ActivityMap>({});
     const [review, setReview] = useState<string | null>(null);
     const [reviewData, setReviewData] = useState<ReviewData | null>(null);
+    const [upd, setUpd] = useState<CheckState>({ info: null, lastCheckedAt: null, error: false });
+    const runCheck = React.useCallback(() => { checkForUpdate().then(setUpd).catch(() => {}); }, []);
+    useEffect(() => {
+        runCheck();
+        const onVis = () => { if (document.visibilityState === 'visible') runCheck(); };
+        document.addEventListener('visibilitychange', onVis);
+        return () => document.removeEventListener('visibilitychange', onVis);
+    }, [runCheck]);
     useEffect(() => { let live = true; fetchReviewData().then((r) => { if (live) setReviewData(r); }).catch(() => {}); return () => { live = false; }; }, []);
     useEffect(() => { let live = true; fetchProjectActivity().then((r) => { if (live) setActivity(r.map); }).catch(() => {}); return () => { live = false; }; }, []);
     const insights = useMemo(() => intelligence(d, now), [d, now]);
@@ -113,6 +123,13 @@ export function App() {
             </header>
             {syncMsg && <div className="cc-toast">{syncMsg}</div>}
             {!saved.ready && <div className="cc-toast">جارٍ تحميل البيانات المحفوظة على هذا الجهاز…</div>}{saved.error && <div className="cc-toast">تعذر حفظ البيانات محليًا: {saved.error}</div>}
+            {shouldShowBanner(upd.info) && upd.info && <div className="cc-upd">
+                <span>فيه تحديث جديد <b>{upd.info.latestName}</b> — إنت على {APP_VERSION.name}</span>
+                <div>
+                    <a className="cc-btn" href={upd.info.apkUrl || upd.info.releaseUrl} target="_blank" rel="noreferrer noopener">نزّل الآن</a>
+                    <button type="button" className="cc-btn ghost" onClick={() => { dismissBanner(); setUpd({ ...upd }); }}>لاحقًا</button>
+                </div>
+            </div>}
             <main className="cc-body">
                 {loading || !saved.ready ? <div className="cc-skel"><i /><i /><i /><i /></div> : <>
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
@@ -127,9 +144,10 @@ export function App() {
                     {view === 'log' && <Log d={d} open={open} push={push} nid={nid} />}
                     {view === 'intel' && <Intel insights={insights} open={open} />}
                     {review && <ReviewPanel projectId={review} d={d} data={reviewData} onClose={() => setReview(null)} push={push} />}
+                    {view === 'help' && <HelpSupportScreen upd={upd} runCheck={runCheck} />}
                     {view === 'files' && <Files d={d} open={open} />}
                     {view === 'audit' && <Audit d={d} now={now} open={open} />}
-                    {view === 'settings' && <Settings d={d} ops={ops || []} setOps={setOps} saved={saved} ic={ic} syncedAt={syncedAt} syncReport={syncReport} runCloudSync={runCloudSync} />}
+                    {view === 'settings' && <Settings d={d} ops={ops || []} setOps={setOps} saved={saved} ic={ic} syncedAt={syncedAt} syncReport={syncReport} runCloudSync={runCloudSync} upd={upd} runCheck={runCheck} />}
                 </>}
             </main>
         </div>
@@ -655,7 +673,7 @@ function Audit({ d, now, open }: any) {
 }
 
 // ---------- Settings ----------
-function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSync }: any) {
+function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSync, upd, runCheck }: any) {
     const json = useMemo(() => JSON.stringify({ exportedAt: new Date().toISOString(), localEdits: ops, data: BASE }, null, 1), [ops]);
     const small = JSON.stringify({ localEdits: ops });
     const [sure, setSure] = useState(false);
@@ -707,6 +725,13 @@ function Settings({ d, ops, setOps, saved, ic, syncedAt, syncReport, runCloudSyn
         }
     };
     return <div className="cc-grid">
+        <Sec title="التحديثات">
+            <div className="cc-facts"><span>النسخة المثبتة: {APP_VERSION.name} (كود {APP_VERSION.code})</span><span>آخر فحص: {upd?.lastCheckedAt ? fmtDate(upd.lastCheckedAt) : 'لسه مفيش فحص'}</span></div>
+            {upd?.info && (upd.info.available
+                ? <p><b>فيه تحديث {upd.info.latestName}</b> — <a href={upd.info.apkUrl || upd.info.releaseUrl} target="_blank" rel="noreferrer noopener">نزّل النسخة الجديدة ↗</a></p>
+                : <p className="cc-okbox">إنت على آخر نسخة ({APP_VERSION.name}).</p>)}
+            <button type="button" className="cc-btn" onClick={() => runCheck && runCheck()}>البحث عن تحديثات</button>
+        </Sec>
         <Sec title="حالة قاعدة البيانات"><div className="cc-facts"><span>المصدر: بيانات أساسية مضمنة + تعديلات محلية محفوظة</span><span>تاريخ بناء البيانات: {fmtDate(BASE.generatedAt)}</span><span>آخر إعادة حساب: {syncedAt.toLocaleTimeString('ar-EG')}</span><span>تعديلات محلية: {ops.length}</span><span>التخزين: {native ? 'SQLite Native على الجهاز' : 'IndexedDB في المتصفح'}</span></div>
             <p className="cc-warn">على Android تُحفظ التعديلات في قاعدة SQLite داخل مساحة التطبيق الخاصة. تبقى نسخة التخزين القديمة كما هي بعد نقل البيانات للتحقق وعدم فقدها.</p>
             {ic.map((c: any) => <div key={c.name} className="cc-audit-r"><b>{c.name}</b><span className={c.ok ? 'ok' : 'er'}>{c.ok ? '✓' : '✗'}</span><small>{c.detail}</small></div>)}</Sec>
