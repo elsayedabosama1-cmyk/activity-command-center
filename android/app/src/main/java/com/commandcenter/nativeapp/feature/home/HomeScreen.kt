@@ -107,7 +107,7 @@ private fun NowSection(state: HomeState, onRefresh: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
         )
         when {
-            state.rows.isNotEmpty() -> state.rows.forEach { row -> NowRowCard(row) }
+            state.rows.isNotEmpty() -> NowStrip(state.rows)
             state.loading -> LoadingCard()
             else -> ErrorCard(onRefresh = onRefresh)
         }
