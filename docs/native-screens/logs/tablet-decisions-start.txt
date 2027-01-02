@@ -1,0 +1,9 @@
+Starting: Intent { cmp=com.commandcenter.nativeapp/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.commandcenter.nativeapp/.MainActivity
+TotalTime: 1049
+WaitTime: 1050
+Complete
+  mCurrentFocus=Window{bf9dc2f u0 com.commandcenter.nativeapp/com.commandcenter.nativeapp.MainActivity}
+  mFocusedApp=ActivityRecord{4879da2 u0 com.commandcenter.nativeapp/.MainActivity t11}

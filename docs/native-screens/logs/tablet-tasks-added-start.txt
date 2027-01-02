@@ -1,0 +1,9 @@
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=أرقام cmp=com.commandcenter.nativeapp/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.commandcenter.nativeapp/.MainActivity
+TotalTime: 1246
+WaitTime: 1250
+Complete
+  mCurrentFocus=Window{df76833 u0 com.commandcenter.nativeapp/com.commandcenter.nativeapp.MainActivity}
+  mFocusedApp=ActivityRecord{d247bbf u0 com.commandcenter.nativeapp/.MainActivity t15}
