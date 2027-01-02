@@ -75,11 +75,6 @@ fun MoreScreen() {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(
-                text = "باقي أقسام «المزيد» — المساعدة والدعم وفحص التحديثات — بتتبني في محورها.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

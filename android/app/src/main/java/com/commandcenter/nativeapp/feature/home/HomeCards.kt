@@ -74,7 +74,7 @@ internal fun NowStrip(rows: List<NowRow>) {
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            row.label,
+                            ar(row.label),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -112,7 +112,8 @@ internal fun metaLine(row: NowRow): String {
     if (ago.isNotEmpty()) parts += ago
     val fetched = HomeTime.short(row.fetchedMillis)
     if (fetched.isNotEmpty()) parts += "سحب " + fetched
-    return parts.joinToString(" · ")
+    // الأرقام في السطر (منذ ٦ ساعة · سحب ٣:٢٧ ص) لازم تطلع عربي-هندي زي باقي الشاشة
+    return ar(parts.joinToString(" · "))
 }
 
 @Composable
@@ -143,7 +144,7 @@ internal fun KpiCardView(card: KpiCard) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                card.label,
+                ar(card.label),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -155,7 +156,7 @@ internal fun KpiCardView(card: KpiCard) {
                 color = toneColor(card.tone),
             )
             Text(
-                card.hint,
+                ar(card.hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
