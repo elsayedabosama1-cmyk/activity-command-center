@@ -1,40 +1,40 @@
 {
- "generated_at": "2027-01-02T00:09:39.713394Z",
+ "generated_at": "2027-01-02T00:11:11.013020Z",
  "ok": true,
  "pages": {
   "P02": {
    "name": "مرصد الاقتصادية",
    "page_id": "1475210439010063",
    "status": "error",
-   "error": "HTTP Error 400: Bad Request",
+   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
    "fetched_at": null
   },
   "P03": {
    "name": "By the way",
    "page_id": "111570231877045",
    "status": "error",
-   "error": "HTTP Error 400: Bad Request",
+   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
    "fetched_at": null
   },
   "P04": {
    "name": "بتوقيت المحلة",
    "page_id": "892320017458135",
    "status": "error",
-   "error": "HTTP Error 400: Bad Request",
+   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
    "fetched_at": null
   },
   "P06": {
    "name": "حزب التجمع الوطني - الغربية",
    "page_id": "1171295809393770",
    "status": "error",
-   "error": "HTTP Error 400: Bad Request",
+   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
    "fetched_at": null
   },
   "P05": {
    "name": "أحمد بلال البرلسي",
    "page_id": "1579361805610086",
    "status": "error",
-   "error": "HTTP Error 400: Bad Request",
+   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
    "fetched_at": null
   }
  },
