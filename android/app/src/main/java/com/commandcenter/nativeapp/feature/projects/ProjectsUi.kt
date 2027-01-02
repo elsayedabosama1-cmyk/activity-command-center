@@ -186,8 +186,9 @@ fun SectionTitle(text: String, trailing: String? = null) {
 }
 
 @Composable
-fun OutlineCard(content: @Composable () -> Unit) {
+fun OutlineCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     androidx.compose.material3.Card(
+        modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         colors = androidx.compose.material3.CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,

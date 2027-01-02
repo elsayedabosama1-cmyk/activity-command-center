@@ -53,10 +53,10 @@ import java.net.URL
 private const val SUPPORT_EMAIL = "elsayed.app.support@gmail.com"
 private const val POLICY_URL = "https://elsayed-app-support.github.io/policies/activity-command-center.html"
 private const val RELEASES_API =
-    "https://api.github.com/repos/elsayedabosama1-cmyk/activity-command-center/releases/latest"
+    "https://api.github.com/repos/elsayedabosama2/activity-command-center/releases/latest"
 
 @Composable
-fun MoreScreen() {
+fun MoreScreen(onOpenTab: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     var dark by remember { mutableStateOf(ThemePref.isDark(ctx)) }
     val scope = rememberCoroutineScope()
@@ -127,6 +127,40 @@ fun MoreScreen() {
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
+
+            // الشاشات اللي مش في الشريط السفلي: كلها موجودة وبتتفتح من هنا،
+            // عشان الشريط يفضل ٥ أزرار مقروءة على الموبايل.
+            OutlineCard {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "شاشات التطبيق",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    listOf(
+                        "projects" to "المشاريع",
+                        "engagement" to "التفاعلات",
+                        "indicators" to "المؤشرات والأرقام",
+                        "monitor" to "الرصد والتنبؤ",
+                        "assistant" to "المساعد",
+                    ).forEach { (key, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenTab(key) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("‹", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
 
             OutlineCard {
                 Row(

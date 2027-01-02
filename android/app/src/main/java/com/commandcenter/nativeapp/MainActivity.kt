@@ -12,7 +12,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -36,19 +40,29 @@ import androidx.compose.ui.unit.dp
 import com.commandcenter.nativeapp.feature.assistant.AssistantScreen
 import com.commandcenter.nativeapp.feature.engagement.EngagementScreen
 import com.commandcenter.nativeapp.feature.home.HomeScreen
+import com.commandcenter.nativeapp.feature.indicators.IndicatorsScreen
+import com.commandcenter.nativeapp.feature.intel.IntelScreen
+import com.commandcenter.nativeapp.feature.mindmap.MindMapScreen
+import com.commandcenter.nativeapp.feature.monitor.MonitorScreen
 import com.commandcenter.nativeapp.feature.more.MoreScreen
 import com.commandcenter.nativeapp.feature.projects.ProjectsScreen
 import com.commandcenter.nativeapp.feature.tasks.TasksScreen
 import com.commandcenter.nativeapp.ui.CommandCenterTheme
 
-enum class Tab(val key: String, val label: String, val icon: ImageVector) {
-    HOME("home", "الرئيسية", Icons.Filled.Home),
-    PROJECTS("projects", "المشاريع", Icons.Filled.List),
-    TASKS("tasks", "المهام", Icons.Filled.Check),
-    ENGAGEMENT("engagement", "التفاعلات", Icons.Filled.ThumbUp),
+// ترتيب التابات زي ما المستخدم طلبه. الشريط السفلي بياخد الأساسي بس (٥ أزرار)،
+// والباقي بيتفتح من «المزيد»؛ وعلى التابلت الـrail بيعرضهم كلهم.
+enum class Tab(val key: String, val label: String, val icon: ImageVector, val primary: Boolean) {
+    HOME("home", "الرئيسية", Icons.Filled.Home, true),
+    PROJECTS("projects", "المشاريع", Icons.Filled.List, false),
+    TASKS("tasks", "المهام", Icons.Filled.Check, true),
+    ENGAGEMENT("engagement", "التفاعلات", Icons.Filled.ThumbUp, false),
+    MAPS("maps", "الخرائط", Icons.Filled.Share, true),
+    INDICATORS("indicators", "المؤشرات", Icons.Filled.Star, false),
+    INTEL("intel", "الاستخبارات", Icons.Filled.Search, true),
+    MONITOR("monitor", "الرصد", Icons.Filled.Notifications, false),
     // تاب المساعد الصوتي: نفس خادم personal-assistant وقاعدته، مش نسخة تانية.
-    ASSISTANT("assistant", "المساعد", Icons.Filled.PlayArrow),
-    MORE("more", "المزيد", Icons.Filled.MoreVert),
+    ASSISTANT("assistant", "المساعد", Icons.Filled.PlayArrow, false),
+    MORE("more", "المزيد", Icons.Filled.MoreVert, true),
 }
 
 class MainActivity : ComponentActivity() {
@@ -88,13 +102,13 @@ private fun AppShell(startTab: Tab) {
                         )
                     }
                 }
-                Screen(tab, wide)
+                Screen(tab, wide, onGo = { next -> tab = next })
             }
         } else {
             Scaffold(
                 bottomBar = {
                     NavigationBar {
-                        Tab.entries.forEach { t ->
+                        Tab.entries.filter { it.primary }.forEach { t ->
                             NavigationBarItem(
                                 selected = tab == t,
                                 onClick = { tab = t },
@@ -105,20 +119,24 @@ private fun AppShell(startTab: Tab) {
                     }
                 },
             ) { inner ->
-                Screen(tab, wide, Modifier.padding(inner))
+                Screen(tab, wide, Modifier.padding(inner), onGo = { next -> tab = next })
             }
         }
     }
 }
 
 @Composable
-private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier) {
+private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier, onGo: (Tab) -> Unit = {}) {
     when (tab) {
         Tab.HOME -> HomeScreen(wide = wide)
         Tab.PROJECTS -> ProjectsScreen()
         Tab.TASKS -> TasksScreen(wide = wide)
         Tab.ENGAGEMENT -> EngagementScreen()
+        Tab.MAPS -> MindMapScreen()
+        Tab.INDICATORS -> IndicatorsScreen(wide = wide)
+        Tab.INTEL -> IntelScreen(wide = wide)
+        Tab.MONITOR -> MonitorScreen()
         Tab.ASSISTANT -> AssistantScreen(wide = wide)
-        Tab.MORE -> MoreScreen()
+        Tab.MORE -> MoreScreen(onOpenTab = { key -> Tab.entries.firstOrNull { it.key == key }?.let { onGo(it) } })
     }
 }

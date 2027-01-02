@@ -13,8 +13,8 @@ import java.util.Locale
 
 const val NEWS_URL = "https://elsayedabosama3.github.io/mirsad-news/data/news.json"
 const val GOLD_URL = "https://elsayedabosama3.github.io/mirsad-news/data/gold.json"
-const val YT_URL = "https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/youtube.json"
-const val ENG_URL = "https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/engagement.json"
+const val YT_URL = "https://raw.githubusercontent.com/elsayedabosama2/activity-command-center/main/data/youtube.json"
+const val ENG_URL = "https://raw.githubusercontent.com/elsayedabosama2/activity-command-center/main/data/engagement.json"
 
 // raw.githubusercontent و github pages بيخزّنوا نسخة؛ بنكسر الكاش كل ٥ دقايق
 private fun bust(): String = "?v=" + (System.currentTimeMillis() / 300000)
