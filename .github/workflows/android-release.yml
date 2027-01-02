@@ -48,12 +48,75 @@ jobs:
         working-directory: android
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64}" ]; then
+            echo "::error::CC_KEYSTORE_BASE64 is missing from repository secrets"; exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cc.jks"
+
+      - name: Sign release APK (v1 + v2 + v3)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.CC_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_PASSWORD}" ]; then
+            echo "::error::CC_KEYSTORE_PASSWORD is missing from repository secrets"; exit 1
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          SRC=$(ls android/app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1 || true)
+          [ -n "$SRC" ] || SRC=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "source apk: $SRC"
+          mkdir -p out
+          "$BT/zipalign" -f -p 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/cc.jks" --ks-key-alias "${KEY_ALIAS:-commandcenter}" \
+            --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out out/command-center-signed.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs --verbose out/command-center-signed.apk
+
+      - name: Gate - certificate fingerprint must match published 2.2.0 key
+        run: |
+          set -euo pipefail
+          EXPECTED="32776728BDACECAEE888BE7BC52F69BEAC137AF0436A2566BB2394F5CCF8C64B"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          GOT=$("$BT/apksigner" verify --print-certs out/command-center-signed.apk \
+                | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 \
+                | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          echo "cert sha256: $GOT"
+          echo "expected   : $EXPECTED"
+          if [ "$GOT" != "$EXPECTED" ]; then
+            echo "::error::signing key does not match the published 2.2.0 key - refusing to publish"
+            exit 1
+          fi
+
+      - name: Gate - version must be 2.2.1 (versionCode 9)
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          BADGING=$("$BT/aapt2" dump badging out/command-center-signed.apk | head -1)
+          echo "$BADGING"
+          case "$BADGING" in
+            *"versionCode='9'"*) : ;;
+            *) echo "::error::unexpected versionCode"; exit 1 ;;
+          esac
+          case "$BADGING" in
+            *"versionName='2.2.1'"*) : ;;
+            *) echo "::error::unexpected versionName"; exit 1 ;;
+          esac
+
       - name: Report output
         run: ls -l android/app/build/outputs/apk/release/
 
       - uses: actions/upload-artifact@v4
         with:
           name: command-center-release-unsigned
-          path: android/app/build/outputs/apk/release/*.apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            out/command-center-signed.apk
           if-no-files-found: error
           retention-days: 14
