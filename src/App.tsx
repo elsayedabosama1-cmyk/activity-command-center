@@ -10,6 +10,7 @@ import {
 import { MindMap } from './MindMap';
 import { fetchLive, readCache, timeShort, timeAgo, type LiveSnapshot } from './platform/live-feed';
 import { fetchProjectActivity, isStale, type ActivityMap } from './platform/live-activity';
+import { fetchReviewData, PROJECT_REPOS, RUN_AR, type ReviewData, type RepoReview } from './platform/github-review';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
 
 type Sel = { kind: string; id: string } | null;
@@ -69,6 +70,9 @@ export function App() {
     const k = useMemo(() => kpis(d, now), [d, now]);
     const ic = useMemo(() => integrity(d), [d]);
     const [activity, setActivity] = useState<ActivityMap>({});
+    const [review, setReview] = useState<string | null>(null);
+    const [reviewData, setReviewData] = useState<ReviewData | null>(null);
+    useEffect(() => { let live = true; fetchReviewData().then((r) => { if (live) setReviewData(r); }).catch(() => {}); return () => { live = false; }; }, []);
     useEffect(() => { let live = true; fetchProjectActivity().then((r) => { if (live) setActivity(r.map); }).catch(() => {}); return () => { live = false; }; }, []);
     const insights = useMemo(() => intelligence(d, now), [d, now]);
     const hi = insights.filter((i) => i.sev === 'عالية').length;
@@ -114,14 +118,15 @@ export function App() {
                     {view === 'overview' && <Overview d={d} k={k} now={now} insights={insights} open={open} go={go} />}
                     {view === 'mediaops' && <MediaOperations />}
                     {view === 'newsintel' && <NewsIntelligence />}
-                    {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} activity={activity} />}
+                    {view === 'projects' && <Projects d={d} now={now} proj={proj} setProj={setProj} open={open} insights={insights} activity={activity} onReview={setReview} />}
                     {view === 'mindmap' && <MindMap d={d} now={now} open={open} />}
-                    {view === 'tasks' && <Tasks d={d} now={now} open={open} push={push} nid={nid} ops={ops} />}
+                    {view === 'tasks' && <Tasks d={d} now={now} open={open} push={push} nid={nid} ops={ops} onReview={setReview} />}
                     {view === 'videos' && <Videos d={d} open={open} push={push} />}
                     {view === 'accounts' && <Accounts d={d} open={open} />}
                     {view === 'rules' && <Rules d={d} insights={insights} open={open} />}
                     {view === 'log' && <Log d={d} open={open} push={push} nid={nid} />}
                     {view === 'intel' && <Intel insights={insights} open={open} />}
+                    {review && <ReviewPanel projectId={review} d={d} data={reviewData} onClose={() => setReview(null)} push={push} />}
                     {view === 'files' && <Files d={d} open={open} />}
                     {view === 'audit' && <Audit d={d} now={now} open={open} />}
                     {view === 'settings' && <Settings d={d} ops={ops || []} setOps={setOps} saved={saved} ic={ic} syncedAt={syncedAt} syncReport={syncReport} runCloudSync={runCloudSync} />}
@@ -412,7 +417,7 @@ function Overview({ d, k, now, insights, open, go }: any) {
 }
 
 // ---------- Projects ----------
-function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
+function Projects({ d, now, proj, setProj, open, insights, activity, onReview }: any) {
     const staleData = isStale(d.generatedAt, now);
     const liveLine = (id: string) => { const a = activity?.[id]; if (!a) return null;
         if (a.empty) return <small className="cc-live-act old">{a.label}</small>;
@@ -424,6 +429,7 @@ function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
         <div className="cc-mini"><span>الكل {s.total}</span><span>مكتمل {s.done}</span><span>مفتوح {s.open}</span><span>متأخر {s.overdue}</span></div>
         {liveLine(x.id)}
         {!activity?.[x.id] && <small className="cc-noact">بدون مصدر حي</small>}
+        <span className="cc-review-row">{PROJECT_REPOS[x.id] ? <span role="button" tabIndex={0} className="cc-btn ghost cc-mini-btn" onClick={(e) => { e.stopPropagation(); onReview(x.id); }}>مراجعة</span> : <span className="cc-btn ghost cc-mini-btn is-off" aria-disabled="true">مراجعة مقفولة — مفيش مستودع مربوط</span>}</span>
         <small>التقدم {s.pct}% (من المهام غير الملغاة{staleData ? ' — محسوب من سجل ' + fmtDate(d.generatedAt) : ''})</small><small>الخطوة التالية: {x.nextAction || 'غير محددة'}</small></button>; };
     if (!p) { const sectors = ['الصفحات', 'الجروبات', 'المنتجات والمنصات', 'دعم ومشاريع مساندة']; const nEnt = d.projects.filter((x: Rec) => x.entity).length;
         return <div className="cc-grid"><p className="cc-note">المنظومة: {nEnt} كيانا رقميا في 3 قطاعات (تعريفك في 4 ديسمبر)، وتحتها مشاريع مساندة. اضغط أي كيان لتفتح مساحته: أداء، محتوى، مهام، تنبيهات، علاقات.</p>
@@ -435,7 +441,7 @@ function Projects({ d, now, proj, setProj, open, insights, activity }: any) {
     const deps = tasks.filter((t: Rec) => (t.deps || []).length); const risks = insights.filter((i: any) => i.group === 'مخاطر' && i.records.some((r: any) => r.id === p.id || tasks.some((t: Rec) => t.id === r.id)));
     const L = ({ kind, id, children }: any) => <button type="button" className="cc-rowbtn" onClick={() => open(kind, id)}>{children}</button>;
     return <div className="cc-grid">
-        <div className="cc-row"><button type="button" className="cc-btn ghost" onClick={() => setProj(null)}>→ كل المشاريع</button></div>
+        <div className="cc-row"><button type="button" className="cc-btn ghost" onClick={() => setProj(null)}>→ كل المشاريع</button>{PROJECT_REPOS[p.id] ? <button type="button" className="cc-btn" onClick={() => onReview(p.id)}>مراجعة المشروع على GitHub</button> : <button type="button" className="cc-btn ghost" disabled aria-disabled="true">مراجعة مقفولة — مفيش مستودع مربوط</button>}</div>
         <Sec title={p.name} right={<Badge s={p.status} />}>
             <p>{p.description}</p>
             <div className="cc-facts"><span>الفئة: {p.category}</span><span>الأولوية: {p.priority}</span><span>بدأ: {fmtDay(p.startDate)}</span>{activity?.[p.id] ? <span>آخر نشاط (حي): {fmtDate(activity[p.id].at)} — {activity[p.id].label}</span> : <span className="cc-noact">آخر نشاط: بدون مصدر حي</span>}<span>التقدم {s.pct}%{staleData ? ' (سجل ' + fmtDate(d.generatedAt) + ')' : ''}</span></div>
@@ -491,7 +497,7 @@ function Decisions({ d, ops, push, open }: any) {
 }
 
 // ---------- Tasks ----------
-function Tasks({ d, now, open, push, nid, ops }: any) {
+function Tasks({ d, now, open, push, nid, ops, onReview }: any) {
     const [fp, setFp] = useState(''); const [fs, setFs] = useState(''); const [tx, setTx] = useState('');
     const [desc, setDesc] = useState(''); const [pr, setPr] = useState(d.projects[0]?.id || ''); const [nx, setNx] = useState(''); const [due, setDue] = useState(''); const [err, setErr] = useState('');
     const rows = d.tasks.filter((t: Rec) => (!fp || t.project === fp) && (!fs || t.status === fs) && (!tx || norm(t.description + ' ' + t.nextAction).includes(norm(tx))));
@@ -501,7 +507,42 @@ function Tasks({ d, now, open, push, nid, ops }: any) {
         <Sec title="إضافة مهمة"><div className="cc-form"><input placeholder="وصف المهمة" value={desc} onChange={(e) => setDesc(e.target.value)} /><select value={pr} onChange={(e) => setPr(e.target.value)}>{d.projects.map((p: Rec) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><input placeholder="الخطوة التالية" value={nx} onChange={(e) => setNx(e.target.value)} /><input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="الاستحقاق" /><button type="button" className="cc-btn" onClick={add}>إضافة</button></div>{err && <p className="cc-err">{err}</p>}<small className="cc-note">المهمة مش متحفظة على الجهاز: تظهر في الشاشات طول ما الصفحة مفتوحة، ولازم ترسلها لي من الإعدادات في نفس الجلسة قبل ما تقفل الصفحة، وإلا تضيع.</small></Sec>
         <Sec title={`المهام (${rows.length} من ${d.tasks.length})`}>
             <div className="cc-filters"><input placeholder="بحث" value={tx} onChange={(e) => setTx(e.target.value)} /><select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">كل المشاريع</option>{d.projects.map((p: Rec) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><select value={fs} onChange={(e) => setFs(e.target.value)}><option value="">كل الحالات</option>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>
-            {rows.length === 0 ? <Empty t="لا مهام مطابقة" /> : <div className="cc-tablewrap"><table className="cc-table"><thead><tr><th>#</th><th>المهمة</th><th>المشروع</th><th>الحالة</th><th>الخطوة التالية</th><th>الاستحقاق</th></tr></thead><tbody>{rows.map((t: Rec) => <tr key={t.id} className={isOverdue(t, now) ? 'late' : ''}><td>{t.id}</td><td><button type="button" className="cc-link" onClick={() => open('task', t.id)}>{t.description}</button></td><td>{pname(d, t.project)}</td><td><select className={'cc-st cc-b-' + (STATUS_CLR[t.status] || 'mu')} value={t.status} onChange={(e) => push({ t: 'status', at: new Date().toISOString(), kind: 'task', id: t.id, to: e.target.value })}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td><td>{t.nextAction || '—'}</td><td>{t.due ? fmtDay(t.due) : '—'}</td></tr>)}</tbody></table></div>}
+            {rows.length === 0 ? <Empty t="لا مهام مطابقة" /> : <div className="cc-tablewrap"><table className="cc-table"><thead><tr><th>#</th><th>المهمة</th><th>المشروع</th><th>الحالة</th><th>الخطوة التالية</th><th>الاستحقاق</th><th>مراجعة</th></tr></thead><tbody>{rows.map((t: Rec) => <tr key={t.id} className={isOverdue(t, now) ? 'late' : ''}><td>{t.id}</td><td><button type="button" className="cc-link" onClick={() => open('task', t.id)}>{t.description}</button></td><td>{pname(d, t.project)}</td><td><select className={'cc-st cc-b-' + (STATUS_CLR[t.status] || 'mu')} value={t.status} onChange={(e) => push({ t: 'status', at: new Date().toISOString(), kind: 'task', id: t.id, to: e.target.value })}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td><td>{t.nextAction || '—'}</td><td>{t.due ? fmtDay(t.due) : '—'}</td><td>{PROJECT_REPOS[t.project] ? <button type="button" className="cc-link" onClick={() => onReview(t.project)}>مراجعة</button> : <small className="cc-noact">مفيش مستودع</small>}</td></tr>)}</tbody></table></div>}
+        </Sec>
+    </div>;
+}
+
+
+// ---------- Project review (GitHub) ----------
+function ReviewPanel({ projectId, d, data, onClose, push }: any) {
+    const p = d.projects.find((x: Rec) => x.id === projectId);
+    const repos = PROJECT_REPOS[projectId] || [];
+    const askReview = (full: string) => {
+        push({ t: 'task', id: 'TR' + Date.now().toString().slice(-6), at: new Date().toISOString(), description: `مراجعة: ${p?.name || projectId} — ${full}`, project: projectId, next: 'راجع آخر كوميت والـPRs والـissues وحالة آخر بناء', due: null });
+    };
+    return <div className="cc-grid cc-review">
+        <div className="cc-row"><button type="button" className="cc-btn ghost" onClick={onClose}>→ رجوع</button></div>
+        <Sec title={`مراجعة: ${p?.name || projectId}`} right={<span className="cc-badge">{repos.length} مستودع</span>}>
+            {repos.length === 0 && <p className="cc-note">مفيش مستودع مربوط بالمشروع ده، فمفيش بيانات مراجعة.</p>}
+            {repos.length > 0 && !data && <p className="cc-note">ملف بيانات المراجعة لسه مش متاح (بيتحدث كل ٣٠ دقيقة من GitHub).</p>}
+            {repos.map((full: string) => {
+                const r: RepoReview | undefined = data?.repos?.[full];
+                return <div key={full} className="cc-review-repo">
+                    <div className="cc-row"><b dir="ltr">{full}</b><a href={`https://github.com/${full}`} target="_blank" rel="noreferrer noopener">فتح ↗</a></div>
+                    {!r && <small className="cc-note">لسه مفيش بيانات لهذا المستودع في الملف.</small>}
+                    {r && !r.ok && <small className="cc-err">تعذر السحب: {r.error}</small>}
+                    {r && r.ok && <>
+                        {r.last_commit ? <div className="cc-facts"><span>آخر كوميت: {r.last_commit.message}</span><span>صاحبه: {r.last_commit.author || '—'}</span><span>وقته: {fmtDate(r.last_commit.date)}</span><span dir="ltr">{r.last_commit.sha}</span>{r.last_commit.url && <a href={r.last_commit.url} target="_blank" rel="noreferrer noopener">افتح الكوميت ↗</a>}</div> : <small className="cc-note">مفيش كوميتات مسجلة.</small>}
+                        {r.last_run ? <div className="cc-facts"><span>آخر بناء: {r.last_run.name || '—'}</span><span>الحالة: {RUN_AR[r.last_run.status || ''] || r.last_run.status || '—'}{r.last_run.conclusion ? ' · ' + (RUN_AR[r.last_run.conclusion] || r.last_run.conclusion) : ''}</span><span>آخر تحديث: {fmtDate(r.last_run.updated_at)}</span>{r.last_run.url && <a href={r.last_run.url} target="_blank" rel="noreferrer noopener">افتح البناء ↗</a>}</div> : <small className="cc-note">مفيش عمليات Actions مسجلة.</small>}
+                        <div className="cc-facts">
+                            <span>الفروع: {r.branches ?? '—'}</span><span>PRs مفتوحة: {r.open_prs ?? '—'}</span><span>Issues مفتوحة: {r.open_issues ?? '—'}</span><span>تنبيهات Dependabot: {r.dependabot === null || r.dependabot === undefined ? '—' : r.dependabot}</span>
+                        </div>
+                        {r.limited && <small className="cc-noact">{r.limited}</small>}
+                    </>}
+                    <button type="button" className="cc-btn" onClick={() => askReview(full)}>اطلب مراجعة</button>
+                </div>;
+            })}
+            <p className="cc-note">البيانات دي بتتسحب من GitHub كل ٣٠ دقيقة وتتحفظ في المستودع؛ مفيش أي توكن جوه التطبيق. «اطلب مراجعة» بتضيف مهمة في قايمة المهام.</p>
         </Sec>
     </div>;
 }

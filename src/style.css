@@ -237,3 +237,7 @@
 .cc-live-act{color:var(--cy);font-size:var(--ds-fs-xs)}
 .cc-live-act.old{color:var(--mu)}
 .cc-noact{color:var(--mu);font-size:10px;opacity:.75}
+.cc-review-repo{display:grid;gap:8px;padding:14px;border:1px solid var(--bd);border-radius:16px;background:var(--surface-2);margin-bottom:10px}
+.cc-review-row{display:inline-flex;margin-top:4px}
+.cc-mini-btn{font-size:10px;padding:4px 10px;border-radius:99px}
+.cc-mini-btn.is-off{opacity:.5;cursor:not-allowed}

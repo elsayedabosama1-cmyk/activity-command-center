@@ -1,0 +1,98 @@
+name: GitHub review data
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect repo review data
+        env:
+          TOKEN: ${{ secrets.GH_REVIEW_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import json, os, urllib.request, urllib.error, datetime, pathlib
+          token = os.environ.get('TOKEN', '').strip()
+          repos = [
+              'elsayedabosama1-cmyk/activity-command-center',
+              'elsayedabosama1-cmyk/personal-assistant',
+              'elsayedabosama1-cmyk/personal-radar',
+              'elsayedabosama1-cmyk/mersad-gold',
+              'elsayedabosama1-cmyk/tagammu-gharbia',
+              'elsayedabosama1-cmyk/photo-cleaner',
+              'elsayedabosama1-cmyk/creative-gpt-studio-android',
+              'elsayedabosama1-cmyk/hawiyat-almottasel',
+              'elsayedabosama1-cmyk/amaan',
+              'elsayedabosama1-cmyk/digital-memory',
+              'elsayedabosama1-cmyk/montage-studio',
+              'elsayedabosama3/mirsad-news',
+          ]
+          def get(url):
+              req = urllib.request.Request(url, headers={'accept': 'application/vnd.github+json', 'user-agent': 'acc-review'})
+              if token:
+                  req.add_header('authorization', 'Bearer ' + token)
+              with urllib.request.urlopen(req, timeout=25) as r:
+                  return json.loads(r.read().decode('utf-8')), dict(r.headers)
+          out = {'generated_at': datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z'),
+                 'authenticated': bool(token), 'repos': {}}
+          for full in repos:
+              rec = {'full_name': full, 'url': 'https://github.com/' + full}
+              try:
+                  repo, _ = get('https://api.github.com/repos/' + full)
+                  rec['pushed_at'] = repo.get('pushed_at')
+                  rec['private'] = repo.get('private')
+                  rec['default_branch'] = repo.get('default_branch')
+                  commits, _ = get('https://api.github.com/repos/%s/commits?per_page=1' % full)
+                  if commits:
+                      c = commits[0]
+                      rec['last_commit'] = {
+                          'message': (c.get('commit', {}).get('message') or '').split('\n')[0][:140],
+                          'author': (c.get('commit', {}).get('author') or {}).get('name') or (c.get('author') or {}).get('login'),
+                          'date': (c.get('commit', {}).get('author') or {}).get('date'),
+                          'sha': (c.get('sha') or '')[:7],
+                          'url': c.get('html_url'),
+                      }
+                  runs, _ = get('https://api.github.com/repos/%s/actions/runs?per_page=1' % full)
+                  wr = (runs.get('workflow_runs') or [])
+                  if wr:
+                      r0 = wr[0]
+                      rec['last_run'] = {'name': r0.get('name'), 'status': r0.get('status'), 'conclusion': r0.get('conclusion'),
+                                         'updated_at': r0.get('updated_at'), 'url': r0.get('html_url')}
+                  if token:
+                      prs, _ = get('https://api.github.com/repos/%s/pulls?state=open&per_page=100' % full)
+                      rec['open_prs'] = len(prs)
+                      issues, _ = get('https://api.github.com/repos/%s/issues?state=open&per_page=100' % full)
+                      rec['open_issues'] = len([i for i in issues if 'pull_request' not in i])
+                      br, _ = get('https://api.github.com/repos/%s/branches?per_page=100' % full)
+                      rec['branches'] = len(br)
+                      try:
+                          dep, _ = get('https://api.github.com/repos/%s/dependabot/alerts?state=open&per_page=100' % full)
+                          rec['dependabot'] = len(dep)
+                      except Exception as e:
+                          rec['dependabot'] = None
+                  else:
+                      rec['limited'] = 'بدون توكن: PRs/issues/branches/Dependabot غير متاحة'
+                  rec['ok'] = True
+              except Exception as e:
+                  rec['ok'] = False
+                  rec['error'] = str(e)[:140]
+              out['repos'][full] = rec
+          p = pathlib.Path('data/github.json'); p.parent.mkdir(parents=True, exist_ok=True)
+          p.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+          print('repos', len(out['repos']), 'auth', out['authenticated'])
+          PYCODE
+      - name: Commit if changed
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/github.json
+          git diff --quiet --cached || git commit -m "github: تحديث بيانات المراجعة"
+          git push
