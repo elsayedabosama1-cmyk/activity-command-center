@@ -30,6 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.commandcenter.nativeapp.data.SYNC_INTERVAL_MS
+import kotlinx.coroutines.delay
 
 // الرئيسية: شريط «الآن» فوق، وتحته أرقام التطبيق. الأرقام من سجل التطبيق نفسه،
 // وسطور «الآن» من المصادر الحية بس — مفيش سطر بيتقالد ومفيش رقم بيتزرع.
@@ -38,10 +43,26 @@ fun HomeScreen(wide: Boolean) {
     val ctx = LocalContext.current
     var state by remember { mutableStateOf(HomeState()) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
+    // مزامنة فورية عند فتح التطبيق أو الرجوع له من الخلفية، وبعدها كل ٥ دقايق.
+    // repeatOnLifecycle بيوقف الحلقة لما التطبيق يروح للخلفية، فمفيش سحب وهو مقفول.
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                state = state.copy(loading = true)
+                state = HomeFeed.load(ctx)
+                delay(SYNC_INTERVAL_MS)
+            }
+        }
+    }
+
+    // السحب للتحديث أو زرار «تحديث»: مزامنة فورية.
     LaunchedEffect(refreshKey) {
-        state = state.copy(loading = true)
-        state = HomeFeed.load(ctx)
+        if (refreshKey > 0) {
+            state = state.copy(loading = true)
+            state = HomeFeed.load(ctx)
+        }
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
