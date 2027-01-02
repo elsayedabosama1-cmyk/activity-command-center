@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-02T14:14:06.116423Z",
+ "generated_at": "2027-01-02T14:59:39.332439Z",
  "authenticated": false,
  "accounts": {
   "elsayedabosama1": 0,
@@ -15,22 +15,22 @@
   "elsayed-app-support/mersad-gold": {
    "full_name": "elsayed-app-support/mersad-gold",
    "url": "https://github.com/elsayed-app-support/mersad-gold",
-   "pushed_at": "2027-01-02T13:48:19Z",
+   "pushed_at": "2027-01-02T14:22:26Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
     "message": "مرآة: تحديث gold.json من المصدر المنشور",
     "author": "gold-mirror-bot",
-    "date": "2027-01-02T13:48:18Z",
-    "sha": "24528d8",
-    "url": "https://github.com/elsayed-app-support/mersad-gold/commit/24528d8cc292930bf9a2e71c808d23b2dc6ce183"
+    "date": "2027-01-02T14:22:25Z",
+    "sha": "3278e79",
+    "url": "https://github.com/elsayed-app-support/mersad-gold/commit/3278e795f1cbdda0c7fd6cc7274c6acfb0d22589"
    },
    "last_run": {
-    "name": "pages build and deployment",
+    "name": "gold-mirror",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-02T13:49:05Z",
-    "url": "https://github.com/elsayed-app-support/mersad-gold/actions/runs/53306080408"
+    "updated_at": "2027-01-02T14:56:25Z",
+    "url": "https://github.com/elsayed-app-support/mersad-gold/actions/runs/53313815696"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -52,8 +52,8 @@
     "name": "check latest.json",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-02T13:56:11Z",
-    "url": "https://github.com/elsayed-app-support/policies/actions/runs/53306905527"
+    "updated_at": "2027-01-02T14:50:33Z",
+    "url": "https://github.com/elsayed-app-support/policies/actions/runs/53313133133"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -130,22 +130,22 @@
   "elsayedabosama1-cmyk/mersad-gold": {
    "full_name": "elsayedabosama1-cmyk/mersad-gold",
    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold",
-   "pushed_at": "2027-01-02T11:38:16Z",
+   "pushed_at": "2027-01-02T14:26:16Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "3.7.0: شيل ووركفلوهات الإصدار المؤقتة",
-    "author": "gold-release-bot",
-    "date": "2027-01-02T11:38:15Z",
-    "sha": "52b75e5",
-    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/commit/52b75e50edd8e2cc8cbdd0f7776d9e00c2e7c08b"
+    "message": "مرآة: تحديث gold.json من المصدر المنشور",
+    "author": "gold-mirror-bot",
+    "date": "2027-01-02T14:26:15Z",
+    "sha": "dac0a82",
+    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/commit/dac0a821352d0807d0db88e4c0938cf8624119fd"
    },
    "last_run": {
     "name": "Push on main",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-02T11:41:24Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/actions/runs/53292014722"
+    "updated_at": "2027-01-02T14:30:12Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/actions/runs/53310384149"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -268,22 +268,22 @@
   "elsayedabosama2/activity-command-center": {
    "full_name": "elsayedabosama2/activity-command-center",
    "url": "https://github.com/elsayedabosama2/activity-command-center",
-   "pushed_at": "2027-01-02T14:06:06Z",
+   "pushed_at": "2027-01-02T14:58:20Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "fix(native): 500 الداخلي بيتقال عنه «الخدمة مشغولة» مش «مش متصل»، ولقطة بحث للاستخبارات",
-    "author": "command-center-agent",
-    "date": "2027-01-02T14:06:03Z",
-    "sha": "ee2478e",
-    "url": "https://github.com/elsayedabosama2/activity-command-center/commit/ee2478e0d4b1c0ba8fa29ae4eb4220efe5e394dc"
+    "message": "ci(native): لقطات الجهازين بتترفع كأرتيفاكت وبتتحط فوق main من غير rebase",
+    "author": "Instinct Agent",
+    "date": "2027-01-02T14:58:11Z",
+    "sha": "a061749",
+    "url": "https://github.com/elsayedabosama2/activity-command-center/commit/a061749f060bd9ad477dd4b1ca5ac83dd2359b14"
    },
    "last_run": {
     "name": "GitHub review data",
     "status": "in_progress",
     "conclusion": null,
-    "updated_at": "2027-01-02T14:14:00Z",
-    "url": "https://github.com/elsayedabosama2/activity-command-center/actions/runs/53308945801"
+    "updated_at": "2027-01-02T14:59:35Z",
+    "url": "https://github.com/elsayedabosama2/activity-command-center/actions/runs/53314168317"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -291,22 +291,22 @@
   "elsayedabosama3/mirsad-news": {
    "full_name": "elsayedabosama3/mirsad-news",
    "url": "https://github.com/elsayedabosama3/mirsad-news",
-   "pushed_at": "2027-01-02T14:06:33Z",
+   "pushed_at": "2027-01-02T14:42:31Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
     "message": "قراءات الأسعار: تحديث data/gold-readings.json",
     "author": "gold-readings-bot",
-    "date": "2027-01-02T14:06:32Z",
-    "sha": "dc0ee08",
-    "url": "https://github.com/elsayedabosama3/mirsad-news/commit/dc0ee083235062df9b11f78d3f8d14833f8f110c"
+    "date": "2027-01-02T14:42:30Z",
+    "sha": "461b4d0",
+    "url": "https://github.com/elsayedabosama3/mirsad-news/commit/461b4d08213289b9cebc04ab2daa0a4c65735d38"
    },
    "last_run": {
-    "name": "pages build and deployment",
-    "status": "completed",
-    "conclusion": "success",
-    "updated_at": "2027-01-02T14:12:20Z",
-    "url": "https://github.com/elsayedabosama3/mirsad-news/actions/runs/53308100779"
+    "name": "Ingest Mirsad news into memory",
+    "status": "queued",
+    "conclusion": null,
+    "updated_at": "2027-01-02T14:59:28Z",
+    "url": "https://github.com/elsayedabosama3/mirsad-news/actions/runs/53314160133"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
