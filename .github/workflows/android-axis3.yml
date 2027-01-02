@@ -1,14 +1,20 @@
 name: android-axis3
 
+# محور ٣: المشاريع والمهام. بيبني APK، وبعدين ياخد لقطات من إيموليتورين
+# (موبايل Pixel 4 + تابلت Nexus 10) عشان يبان التجاوب الحقيقي مش بمقاس مزيّف.
+# الدروس المأخوذة من workflow المحور الأول: KVM لازم يتفتح، وscript بتاع
+# reactivecircus بينفّذ سطر سطر — فالمنطق كله في .github/scripts/shots-axis3.sh.
+
 on:
   workflow_dispatch:
   push:
     branches:
       - feature/projects
-      - feature/projects*
+      - "feature/projects*"
     paths:
       - "android/**"
       - ".github/workflows/android-axis3.yml"
+      - ".github/scripts/**"
 
 permissions:
   contents: write
@@ -16,7 +22,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -24,22 +30,20 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools'
+          packages: "platform-tools"
           accept-android-sdk-licenses: true
 
-      - name: Install platform and build tools
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install platform, build tools and emulator
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: "8.9"
 
       - name: Assemble debug APK
         working-directory: android
@@ -47,73 +51,6 @@ jobs:
 
       - name: Report APK
         run: ls -l android/app/build/outputs/apk/debug/
-
-      - name: Emulator screenshots (projects + tasks)
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: |
-            set -eux
-            PKG=com.commandcenter.nativeapp
-            OUT=docs/native-screens
-            mkdir -p "$OUT"
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-
-            shot() {
-              name="$1"; shift
-              adb shell am force-stop "$PKG" || true
-              adb shell am start -n "$PKG/.MainActivity" "$@" >/dev/null
-              sleep 7
-              adb exec-out screencap -p > "$OUT/$name.png"
-              ls -l "$OUT/$name.png"
-            }
-
-            # --- mobile ---
-            shot projects-list    -e tab projects
-            shot project-detail   -e tab projects -e route project:P01
-            shot decisions        -e tab projects -e route decisions
-            shot tasks-all        -e tab tasks
-            shot tasks-overdue    -e tab tasks -e route tasks:overdue
-            shot tasks-add-dialog -e tab tasks -e route tasks:new
-            shot tasks-added      -e tab tasks -e demo_add "مراجعة أرقام فيديو الأسبوع قبل النشر" -e demo_project P17
-            shot tasks-restart    -e tab tasks
-
-            # --- close the first task through the real UI ---
-            adb shell am force-stop "$PKG" || true
-            adb shell am start -n "$PKG/.MainActivity" -e tab tasks >/dev/null
-            sleep 6
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null || true
-            adb shell cat /sdcard/ui.xml > /tmp/ui.xml || true
-            COORDS=$(python3 .github/scripts/tap_target.py /tmp/ui.xml "إغلاق")
-            echo "close button coords: [$COORDS]"
-            if [ -n "$COORDS" ]; then
-              adb shell input tap $COORDS
-              sleep 3
-              adb shell uiautomator dump /sdcard/ui2.xml >/dev/null || true
-              adb shell cat /sdcard/ui2.xml > /tmp/ui2.xml || true
-              CONFIRM=$(python3 .github/scripts/tap_target.py /tmp/ui2.xml "أقفلها")
-              echo "confirm coords: [$CONFIRM]"
-              if [ -n "$CONFIRM" ]; then
-                adb shell input tap $CONFIRM
-                sleep 3
-              fi
-            fi
-            adb exec-out screencap -p > "$OUT/tasks-closed.png"
-
-            # --- tablet / wide layout ---
-            adb shell wm size 1600x2560
-            adb shell wm density 240
-            sleep 3
-            shot wide-projects -e tab projects
-            shot wide-tasks    -e tab tasks
-            adb shell wm size reset
-            adb shell wm density reset
-
-            ls -l "$OUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -123,18 +60,73 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  shots:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            profile: pixel_4
+          - name: tablet
+            profile: "Nexus 10"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: axis3-debug-apk
+          path: android/app/build/outputs/apk/debug
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+
+      - name: Emulator screenshots (${{ matrix.name }})
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: bash .github/scripts/shots-axis3.sh ${{ matrix.name }}
+
       - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: axis3-screens
-          path: docs/native-screens
-          if-no-files-found: error
+          name: axis3-screens-${{ matrix.name }}
+          path: docs/native-screens/*.png
+          if-no-files-found: warn
+          retention-days: 14
 
+  commit:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: screens
+          pattern: axis3-screens-*
+          merge-multiple: true
       - name: Commit screenshots
         run: |
-          git config user.name "feed-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add docs/native-screens
-          git diff --quiet --cached || git commit -m "screens: axis 3 (projects + tasks)"
-          git pull --rebase --autostash || true
-          git push || true
+          mkdir -p docs/native-screens
+          cp -v screens/*.png docs/native-screens/ || true
+          ls -l docs/native-screens || true
+          git config user.name "shots-ci"
+          git config user.email "shots-ci@users.noreply.github.com"
+          git add docs/native-screens || true
+          git commit -m "screens: axis 3 (projects + tasks)" || echo "nothing to commit"
+          git push || echo "push failed"
