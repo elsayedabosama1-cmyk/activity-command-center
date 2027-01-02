@@ -203,9 +203,10 @@ private fun MapCanvas(layout: MapLayout, query: String, onToggle: (String) -> Un
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(430.dp)) {
         val viewportWidth = maxWidth
+        val viewportHeight = maxHeight
         LaunchedEffect(layout.width, layout.height, viewportWidth, layout.placed.size) {
             scale = 0.85f
-            offset = startOffset(layout, viewportWidth, maxHeight, localDensity)
+            offset = startOffset(layout, viewportWidth, viewportHeight, localDensity)
         }
 
         OutlineCard {
@@ -260,7 +261,7 @@ private fun MapCanvas(layout: MapLayout, query: String, onToggle: (String) -> Un
             ZoomButton("−") { scale = (scale / 1.2f).coerceIn(0.35f, 2.2f) }
             ZoomButton("ضبط") {
                 scale = 0.85f
-                offset = startOffset(layout, viewportWidth, maxHeight, localDensity)
+                offset = startOffset(layout, viewportWidth, viewportHeight, localDensity)
             }
         }
     }
