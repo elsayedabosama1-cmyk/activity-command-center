@@ -104,7 +104,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: axis3-screens-${{ matrix.name }}
-          path: docs/native-screens
+          path: |
+            docs/native-screens/${{ matrix.name }}-*.png
+            docs/native-screens/logs
           if-no-files-found: warn
           retention-days: 14
 

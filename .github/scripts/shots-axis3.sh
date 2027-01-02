@@ -8,7 +8,8 @@ DEV="${1:-phone}"
 PKG=com.commandcenter.nativeapp
 APK="android/app/build/outputs/apk/debug/app-debug.apk"
 OUT=docs/native-screens
-LOG=docs/native-screens/logs
+LOG=docs/native-screens/logs/$DEV
+rm -f "$OUT"/*.png
 mkdir -p "$OUT" "$LOG"
 
 if [ ! -f "$APK" ]; then
@@ -46,26 +47,43 @@ shot tasks-add-dialog -e tab tasks -e route tasks:new
 shot tasks-added   -e tab tasks -e demo_add "مراجعة أرقام فيديو الأسبوع قبل النشر" -e demo_project P17
 shot tasks-restart -e tab tasks
 
-# إغلاق مهمة من الواجهة نفسها: ضغط حقيقي على «إغلاق» ثم «أقفلها» عبر uiautomator.
-adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -W -n "$PKG/.MainActivity" -e tab tasks >/dev/null 2>&1
-sleep 6
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb shell cat /sdcard/ui.xml > "$LOG/$DEV-ui.xml" 2>/dev/null
-COORDS=$(python3 .github/scripts/tap_target.py "$LOG/$DEV-ui.xml" "إغلاق")
-echo "close coords: [$COORDS]"
-if [ -n "$COORDS" ]; then
+# إغلاق مهمة من الواجهة نفسها: ضغط حقيقي على «إغلاق» ثم «أقفلها» عبر uiautomator،
+# مع تحقق من إن عدد المهام المفتوحة قل فعلًا، وإعادة محاولة لو الضغطة ما اشتغلتش.
+header() {
+  grep -o 'text="[^"]*مهمة · [^"]*"' "$1" 2>/dev/null | head -1
+}
+
+BEFORE=""
+for attempt in 1 2 3; do
+  adb shell am force-stop "$PKG" >/dev/null 2>&1
+  adb shell am start -W -n "$PKG/.MainActivity" -e tab tasks >/dev/null 2>&1
+  sleep 6
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$LOG/$DEV-ui.xml" 2>/dev/null
+  BEFORE=$(header "$LOG/$DEV-ui.xml")
+  echo "attempt $attempt — before: $BEFORE"
+  COORDS=$(python3 .github/scripts/tap_target.py "$LOG/$DEV-ui.xml" "إغلاق")
+  echo "close coords: [$COORDS]"
+  if [ -z "$COORDS" ]; then continue; fi
   adb shell input tap $COORDS
-  sleep 3
+  sleep 4
   adb shell uiautomator dump /sdcard/ui2.xml >/dev/null 2>&1
   adb shell cat /sdcard/ui2.xml > "$LOG/$DEV-ui2.xml" 2>/dev/null
   CONFIRM=$(python3 .github/scripts/tap_target.py "$LOG/$DEV-ui2.xml" "أقفلها")
   echo "confirm coords: [$CONFIRM]"
-  if [ -n "$CONFIRM" ]; then
-    adb shell input tap $CONFIRM
-    sleep 3
+  if [ -z "$CONFIRM" ]; then continue; fi
+  adb shell input tap $CONFIRM
+  sleep 4
+  adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui3.xml > "$LOG/$DEV-ui3.xml" 2>/dev/null
+  AFTER=$(header "$LOG/$DEV-ui3.xml")
+  echo "after: $AFTER"
+  if [ -n "$AFTER" ] && [ "$AFTER" != "$BEFORE" ]; then
+    echo "close verified: $BEFORE -> $AFTER"
+    break
   fi
-fi
+  echo "close not applied yet, retrying"
+done
 adb exec-out screencap -p > "$OUT/$DEV-tasks-closed.png"
 ls -l "$OUT/$DEV-tasks-closed.png"
 
