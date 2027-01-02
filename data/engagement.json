@@ -1,10 +1,10 @@
 {
- "generated_at": "2027-01-02T00:35:32.773288Z",
+ "generated_at": "2027-01-02T07:19:03.073013Z",
  "facebook": {
   "P02": {
    "name": "مرصد الاقتصادية",
    "page_id": "1475210439010063",
-   "fetched_at": "2027-01-02T00:35:32.773288Z",
+   "fetched_at": "2027-01-02T07:19:03.073013Z",
    "followers": 30,
    "fans": 30,
    "posts": [
@@ -99,17 +99,17 @@
   "P03": {
    "name": "By the way",
    "page_id": "111570231877045",
-   "fetched_at": "2027-01-02T00:35:32.773288Z",
-   "followers": 2200,
-   "fans": 2200,
+   "fetched_at": "2027-01-02T07:19:03.073013Z",
+   "followers": 2203,
+   "fans": 2203,
    "posts": [
     {
      "at": "2027-01-01T19:48:07+0000",
      "url": "https://www.facebook.com/reel/2105576466750985/",
      "text": "«عمرك ما كنتي بنتي بس كنتي اختي وبنتي وصحبتي وتوأم روحي.\n\nوحشني حضنك وضحكتك ليا اول ما تصحي من النوم، ووقفتك معايا في ال",
-     "likes": 1,
-     "comments": 24,
-     "engagement": 25
+     "likes": 3,
+     "comments": 31,
+     "engagement": 34
     },
     {
      "at": "2027-01-01T19:05:12+0000",
@@ -185,8 +185,8 @@
     }
    ],
    "week": {
-    "likes": 1,
-    "comments": 25,
+    "likes": 3,
+    "comments": 32,
     "shares": 0,
     "posts": 15
    }
@@ -194,18 +194,18 @@
   "P04": {
    "name": "بتوقيت المحلة",
    "page_id": "892320017458135",
-   "fetched_at": "2027-01-02T00:35:32.773288Z",
-   "followers": 63524,
-   "fans": 63524,
+   "fetched_at": "2027-01-02T07:19:03.073013Z",
+   "followers": 63527,
+   "fans": 63527,
    "posts": [
     {
      "at": "2027-01-01T21:08:34+0000",
      "url": "https://www.facebook.com/1708376457966295/posts/1749914923812448",
      "text": "ان كانت المهندسة ندى محرومة من ابنتها منذ شهور فهذا فصل صغير جدا من رواية ظلم لم أر مثلها عشت جميع فصولها  رأيت فيها كيف",
-     "likes": 16,
-     "comments": 92,
+     "likes": 47,
+     "comments": 117,
      "shares": 7,
-     "engagement": 115
+     "engagement": 171
     },
     {
      "at": "2027-01-01T18:49:53+0000",
@@ -282,8 +282,8 @@
     }
    ],
    "week": {
-    "likes": 16,
-    "comments": 93,
+    "likes": 47,
+    "comments": 118,
     "shares": 11,
     "posts": 15
    }
@@ -291,7 +291,7 @@
   "P06": {
    "name": "حزب التجمع الوطني - الغربية",
    "page_id": "1171295809393770",
-   "fetched_at": "2027-01-02T00:35:32.773288Z",
+   "fetched_at": "2027-01-02T07:19:03.073013Z",
    "followers": 2437,
    "fans": 2437,
    "posts": [
@@ -388,9 +388,9 @@
   "P05": {
    "name": "أحمد بلال البرلسي",
    "page_id": "1579361805610086",
-   "fetched_at": "2027-01-02T00:35:32.773288Z",
-   "followers": 103318,
-   "fans": 103318,
+   "fetched_at": "2027-01-02T07:19:03.073013Z",
+   "followers": 103341,
+   "fans": 103341,
    "posts": [
     {
      "at": "2026-12-31T16:00:04+0000",
@@ -437,10 +437,10 @@
      "at": "2026-12-30T13:37:32+0000",
      "url": "https://www.facebook.com/reel/1714687597003381/",
      "text": "«هي أتوبيسات المرفق اللي وعدت بيها فين يا سيادة النائب؟»\n\nالسؤال ده بيجيلي كتير، والنهاردة جاوبته بالصورة مش بالكلام.\n\n#",
-     "likes": 72,
+     "likes": 73,
      "comments": 40,
      "shares": 3,
-     "engagement": 115
+     "engagement": 116
     },
     {
      "at": "2026-12-30T13:04:34+0000",
@@ -478,98 +478,17 @@
     }
    ],
    "week": {
-    "likes": 136,
+    "likes": 137,
     "comments": 61,
     "shares": 28,
     "posts": 15
    }
   }
  },
- "youtube": {
-  "channel": {
-   "id": "UC_AaGEyOmpe8bmDF1iQDRkg",
-   "handle": "@mirsad.economy",
-   "subscribers_text": "7 subscribers"
-  },
-  "videos": [
-   {
-    "id": "LLivnNtBJ_Y",
-    "url": "https://www.youtube.com/watch?v=LLivnNtBJ_Y",
-    "title": "حصاد الدهب في 2026.. خسر 17.69% رغم القمة التاريخية | مرصد الاقتصادية",
-    "views": 2,
-    "likes": 2,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "_Iw_VeFLPjo",
-    "url": "https://www.youtube.com/watch?v=_Iw_VeFLPjo",
-    "title": "الدهب بدأ 2027 طالع.. عيار 21 عند 5605 جنيه | مرصد الاقتصادية",
-    "views": 322,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "xjMAwe9Fiv0",
-    "url": "https://www.youtube.com/watch?v=xjMAwe9Fiv0",
-    "title": "الدولار ختم 2026 عند 53.66 جنيه.. آخر يوم تداول | مرصد الاقتصادية",
-    "views": 0,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "w7Xaq-V2GuU",
-    "url": "https://www.youtube.com/watch?v=w7Xaq-V2GuU",
-    "title": "الدهب ختم 2026.. عيار 21 عند 5570 جنيه | مرصد الاقتصادية",
-    "views": 127,
-    "likes": 2,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "q5hfDT23XzY",
-    "url": "https://www.youtube.com/watch?v=q5hfDT23XzY",
-    "title": "الدهب استقر النهاردة.. وعيار 21 عند 5550 جنيه | مرصد الاقتصادية",
-    "views": 229,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "wyq_1n187G8",
-    "url": "https://www.youtube.com/watch?v=wyq_1n187G8",
-    "title": "الدولار نزل 32 قرش في يوم واحد.. ووصل 53.53 في الأهلي ومصر | مرصد الاقتصادية",
-    "views": 0,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "b6FPypXqvNA",
-    "url": "https://www.youtube.com/watch?v=b6FPypXqvNA",
-    "title": "قوائم أسعار BTC: ذهب وفضة بكل الفئات والأوزان | مرصد الاقتصادية",
-    "views": 168,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "Z8p42siHdpY",
-    "url": "https://www.youtube.com/watch?v=Z8p42siHdpY",
-    "title": "الدولار نزل 5 قروش في ختام الثلاثاء.. والمركزي عند 53.87 | مرصد الاقتصادية",
-    "views": 0,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "ni06bGbcNhk",
-    "url": "https://www.youtube.com/watch?v=ni06bGbcNhk",
-    "title": "الدهب عيار 21 بـ5600 جنيه النهاردة.. والأونصة 3590 دولار | مرصد الاقتصادية",
-    "views": 398,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   },
-   {
-    "id": "gy7_OiZ7Ba4",
-    "url": "https://www.youtube.com/watch?v=gy7_OiZ7Ba4",
-    "title": "الذهب نزل 1.3 في المية.. والجرام في مصر بكام النهاردة؟ | مرصد الاقتصادية",
-    "views": 829,
-    "likes": 5,
-    "fetched_at": "2027-01-02T00:35:32.773288Z"
-   }
-  ],
-  "fetched_at": "2027-01-02T00:35:32.773288Z"
- },
+ "youtube": {},
  "definitions": {
   "engagement": "تفاعل البوست = لايكات + كومنتات + مشاركات",
   "week": "آخر ٧ أيام من وقت السحب"
- }
+ },
+ "youtube_error": "HTTP Error 503: Service Unavailable"
 }
