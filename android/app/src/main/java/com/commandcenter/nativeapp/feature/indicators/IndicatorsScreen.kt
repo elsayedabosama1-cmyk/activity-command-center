@@ -45,7 +45,7 @@ import com.commandcenter.nativeapp.feature.projects.data.WorkStore
 import com.commandcenter.nativeapp.feature.projects.data.arabicDay
 import com.commandcenter.nativeapp.feature.projects.data.isClosed
 import com.commandcenter.nativeapp.feature.projects.data.isOverdue
-import com.commandcenter.nativeapp.feature.projects.data.toneForTask
+import com.commandcenter.nativeapp.feature.projects.toneForTask
 import com.commandcenter.nativeapp.ui.Gold
 import com.commandcenter.nativeapp.ui.StateColor
 import com.commandcenter.nativeapp.ui.ar

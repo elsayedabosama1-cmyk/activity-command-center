@@ -79,7 +79,7 @@ fun MindMapScreen() {
     var projectId by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
-    var collapsed by remember { mutableStateOf(Set<String>()) }
+    var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val projects = state.projects
     val tasks = state.tasks
