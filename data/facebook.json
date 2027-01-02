@@ -1,42 +1,53 @@
 {
- "generated_at": "2027-01-02T00:11:11.013020Z",
+ "generated_at": "2027-01-02T00:21:13.178426Z",
  "ok": true,
  "pages": {
   "P02": {
    "name": "مرصد الاقتصادية",
    "page_id": "1475210439010063",
-   "status": "error",
-   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
-   "fetched_at": null
+   "status": "ok",
+   "post_at": "2026-12-31T18:40:01+0000",
+   "text": "مصر تقترب من صفقة ١٠٠ مقاتلة كورية بقيمة ٣ مليارات دولار.",
+   "url": "https://www.facebook.com/122102186079560627/posts/122117951493560627",
+   "fetched_at": "2027-01-02T00:21:13.178426Z"
   },
   "P03": {
    "name": "By the way",
    "page_id": "111570231877045",
-   "status": "error",
-   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
-   "fetched_at": null
+   "status": "ok",
+   "post_at": "2027-01-01T19:48:07+0000",
+   "text": "«عمرك ما كنتي بنتي بس كنتي اختي وبنتي وصحبتي وتوأم روحي.\n\nوحشني حضنك وضحكتك ليا اول ما تصحي من النوم، ووقفتك معايا في المطبخ، وحنيتك عليا وخوفك عليا اول ما اتعب، وشقاوتك ولعبنا سوا",
+   "url": "https://www.facebook.com/reel/2105576466750985/",
+   "fetched_at": "2027-01-02T00:21:13.178426Z"
   },
   "P04": {
    "name": "بتوقيت المحلة",
    "page_id": "892320017458135",
-   "status": "error",
-   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
-   "fetched_at": null
+   "status": "ok",
+   "post_at": "2027-01-01T21:08:34+0000",
+   "text": "ان كانت المهندسة ندى محرومة من ابنتها منذ شهور فهذا فصل صغير جدا من رواية ظلم لم أر مثلها عشت جميع فصولها  رأيت فيها كيف يكسر الرجال وكيف تنهار النساء وكيف يتملك الرعب الإنسان من ا",
+   "url": "https://www.facebook.com/1708376457966295/posts/1749914923812448",
+   "fetched_at": "2027-01-02T00:21:13.178426Z"
   },
   "P06": {
    "name": "حزب التجمع الوطني - الغربية",
    "page_id": "1171295809393770",
-   "status": "error",
-   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
-   "fetched_at": null
+   "status": "ok",
+   "post_at": "2026-12-31T16:05:07+0000",
+   "text": "مبروك لكل أهالينا في منطقة #منشية_البكري 🩵\n\n#نواب_التجمع #المحلة_تستحق",
+   "url": "https://www.facebook.com/122119260951329374/posts/122121438513329374",
+   "fetched_at": "2027-01-02T00:21:13.178426Z"
   },
   "P05": {
    "name": "أحمد بلال البرلسي",
    "page_id": "1579361805610086",
-   "status": "error",
-   "error": "{\"error\":{\"message\":\"Invalid OAuth 2.0 Access Token\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":2069032,\"is_transient\":false,\"error_user_title\":\"\\u0631\\u0645\\u0632 \\u0648\\u0635\\u0648\\u0644 \\u0627\\u0644\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u063a\\u064a\\u0631 \\u0645\\u062f\\u0639\\u0648\\u0645\",\"er",
-   "fetched_at": null
+   "status": "ok",
+   "post_at": "2026-12-31T16:00:04+0000",
+   "text": "مبروك لكل أهالينا في منطقة #منشية_البكري 🩵\n\n#نواب_التجمع #ملف_التعليم #المحلة_تستحق",
+   "url": "https://www.facebook.com/1521595426497048/posts/1556866772969913",
+   "fetched_at": "2027-01-02T00:21:13.178426Z"
   }
  },
- "source": "graph.facebook.com"
+ "source": "graph.facebook.com",
+ "pages_found": 5
 }
