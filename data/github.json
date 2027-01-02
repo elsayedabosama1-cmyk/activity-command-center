@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-02T00:11:06.649557Z",
+ "generated_at": "2027-01-02T06:54:34.482577Z",
  "authenticated": false,
  "accounts": {
   "elsayedabosama1": 0,
@@ -15,22 +15,22 @@
   "elsayed-app-support/mersad-gold": {
    "full_name": "elsayed-app-support/mersad-gold",
    "url": "https://github.com/elsayed-app-support/mersad-gold",
-   "pushed_at": "2027-01-01T23:50:31Z",
+   "pushed_at": "2027-01-02T05:54:13Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
     "message": "مرآة: تحديث gold.json من المصدر المنشور",
     "author": "gold-mirror-bot",
-    "date": "2027-01-01T23:50:30Z",
-    "sha": "be85ee3",
-    "url": "https://github.com/elsayed-app-support/mersad-gold/commit/be85ee32263b3dcb036406b35aceee0e3f389df0"
+    "date": "2027-01-02T05:54:12Z",
+    "sha": "b7acb17",
+    "url": "https://github.com/elsayed-app-support/mersad-gold/commit/b7acb17436ad6b40630997abb7181f4c42e123f0"
    },
    "last_run": {
-    "name": "pages build and deployment",
+    "name": "gold-mirror",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-01T23:51:12Z",
-    "url": "https://github.com/elsayed-app-support/mersad-gold/actions/runs/53218820838"
+    "updated_at": "2027-01-02T06:29:27Z",
+    "url": "https://github.com/elsayed-app-support/mersad-gold/actions/runs/53260310377"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -38,22 +38,22 @@
   "elsayed-app-support/policies": {
    "full_name": "elsayed-app-support/policies",
    "url": "https://github.com/elsayed-app-support/policies",
-   "pushed_at": "2027-01-01T21:35:44Z",
+   "pushed_at": "2027-01-02T06:10:00Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "policy: personal-assistant is a native Android app now",
-    "author": "Elsayed Mohamed",
-    "date": "2027-01-01T21:35:43Z",
-    "sha": "990c1eb",
-    "url": "https://github.com/elsayed-app-support/policies/commit/990c1ebf83fe60adf9793661e2c8f86c6d0e987b"
+    "message": "latest.json: personal-radar: 2.0.18/vc25 -> 2.0.19/vc26 — 2027-01-02",
+    "author": "github-actions[bot]",
+    "date": "2027-01-02T06:09:59Z",
+    "sha": "93d0978",
+    "url": "https://github.com/elsayed-app-support/policies/commit/93d09789dc88dbe73effe1904233b254fedb0a01"
    },
    "last_run": {
-    "name": "check latest.json",
+    "name": "pages build and deployment",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-01T23:47:48Z",
-    "url": "https://github.com/elsayed-app-support/policies/actions/runs/53218480168"
+    "updated_at": "2027-01-02T06:10:36Z",
+    "url": "https://github.com/elsayed-app-support/policies/actions/runs/53258338147"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -61,22 +61,22 @@
   "elsayedabosama1-cmyk/activity-command-center": {
    "full_name": "elsayedabosama1-cmyk/activity-command-center",
    "url": "https://github.com/elsayedabosama1-cmyk/activity-command-center",
-   "pushed_at": "2027-01-02T00:10:29Z",
+   "pushed_at": "2027-01-02T06:53:28Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "مراجعة: جرد كل الحسابات السبعة + قسم مستودعات غير مربوطة + إصلاح دفع الـActions (rebase) + تفاصيل أخطاء فيسبوك",
+    "message": "release: 2.1.2 (versionCode 7) — المزامنة كل ٥ دقايق، فورية عند الفتح/السحب، وبتقف في الخلفية",
     "author": "elsayedabosama1-cmyk",
-    "date": "2027-01-02T00:09:30Z",
-    "sha": "7c2975d",
-    "url": "https://github.com/elsayedabosama1-cmyk/activity-command-center/commit/7c2975d5572358b89f04e7f7cf298a48d9825883"
+    "date": "2027-01-02T06:53:20Z",
+    "sha": "f2e88d3",
+    "url": "https://github.com/elsayedabosama1-cmyk/activity-command-center/commit/f2e88d34bda0f71825193cffa211c92b277474bb"
    },
    "last_run": {
-    "name": "Facebook pages sync",
-    "status": "queued",
+    "name": "GitHub review data",
+    "status": "in_progress",
     "conclusion": null,
-    "updated_at": "2027-01-02T00:11:05Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/activity-command-center/actions/runs/53221087158"
+    "updated_at": "2027-01-02T06:54:29Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/activity-command-center/actions/runs/53262852068"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -84,22 +84,22 @@
   "elsayedabosama1-cmyk/amaan": {
    "full_name": "elsayedabosama1-cmyk/amaan",
    "url": "https://github.com/elsayedabosama1-cmyk/amaan",
-   "pushed_at": "2027-01-01T19:16:29Z",
+   "pushed_at": "2027-01-02T03:37:23Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "POLICY.md: the general framework only",
+    "message": "release-sign: name the APKs, publish sha256 and certificates in the run summary",
     "author": "elsayedabosama1-cmyk",
-    "date": "2027-01-01T19:16:28Z",
-    "sha": "15282ef",
-    "url": "https://github.com/elsayedabosama1-cmyk/amaan/commit/15282ef45885d4253c556baf65ff4ba664e1c29f"
+    "date": "2027-01-02T03:37:23Z",
+    "sha": "3cebd73",
+    "url": "https://github.com/elsayedabosama1-cmyk/amaan/commit/3cebd7340e97f56583d9a400c40cc01b1c2e3490"
    },
    "last_run": {
-    "name": "build-apk",
+    "name": "release-sign",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2026-12-30T14:00:16Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/amaan/actions/runs/52764603386"
+    "updated_at": "2027-01-02T03:44:15Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/amaan/actions/runs/53243136221"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -107,7 +107,7 @@
   "elsayedabosama1-cmyk/creative-gpt-studio-android": {
    "full_name": "elsayedabosama1-cmyk/creative-gpt-studio-android",
    "url": "https://github.com/elsayedabosama1-cmyk/creative-gpt-studio-android",
-   "pushed_at": "2027-01-01T19:16:36Z",
+   "pushed_at": "2027-01-02T01:48:49Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
@@ -153,7 +153,7 @@
   "elsayedabosama1-cmyk/hawiyat-almottasel": {
    "full_name": "elsayedabosama1-cmyk/hawiyat-almottasel",
    "url": "https://github.com/elsayedabosama1-cmyk/hawiyat-almottasel",
-   "pushed_at": "2027-01-01T19:16:34Z",
+   "pushed_at": "2027-01-02T01:49:20Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
@@ -164,11 +164,11 @@
     "url": "https://github.com/elsayedabosama1-cmyk/hawiyat-almottasel/commit/9856aa99907c2a0a88876c4e80ffa21a73d4bdf2"
    },
    "last_run": {
-    "name": "build-apk",
+    "name": "PR #2",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-01T19:20:59Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/hawiyat-almottasel/actions/runs/53186511051"
+    "updated_at": "2027-01-02T01:50:08Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/hawiyat-almottasel/actions/runs/53231801063"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -176,22 +176,22 @@
   "elsayedabosama1-cmyk/mersad-gold": {
    "full_name": "elsayedabosama1-cmyk/mersad-gold",
    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold",
-   "pushed_at": "2027-01-01T19:19:42Z",
+   "pushed_at": "2027-01-02T00:34:58Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "POLICY.md: the general framework only",
-    "author": "elsayedabosama1-cmyk",
-    "date": "2027-01-01T19:16:23Z",
-    "sha": "f32316d",
-    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/commit/f32316d11c6001d764cc949bbf6ebb4d595f9815"
+    "message": "مرآة: تحديث gold.json من المصدر المنشور",
+    "author": "gold-mirror-bot",
+    "date": "2027-01-02T00:34:57Z",
+    "sha": "8b3699b",
+    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/commit/8b3699b7d90e136b8e7822e599c6ee9123de8fec"
    },
    "last_run": {
-    "name": "tests",
+    "name": "Push on main",
     "status": "completed",
-    "conclusion": "failure",
-    "updated_at": "2027-01-01T19:19:35Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/actions/runs/53186489519"
+    "conclusion": "success",
+    "updated_at": "2027-01-02T00:38:19Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/mersad-gold/actions/runs/53223719514"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -222,22 +222,22 @@
   "elsayedabosama1-cmyk/personal-assistant": {
    "full_name": "elsayedabosama1-cmyk/personal-assistant",
    "url": "https://github.com/elsayedabosama1-cmyk/personal-assistant",
-   "pushed_at": "2027-01-02T00:10:56Z",
+   "pushed_at": "2027-01-02T01:44:11Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "fix(android): hoist isSystemInDarkTheme out of remember",
-    "author": "Elsayed Mohamed",
-    "date": "2027-01-02T00:07:46Z",
-    "sha": "37675f8",
-    "url": "https://github.com/elsayedabosama1-cmyk/personal-assistant/commit/37675f851d6f8c4af281b2f11de45154901ebf9c"
+    "message": "screenshots: صور الشاشات من الإيموليتور",
+    "author": "pa-ci",
+    "date": "2027-01-02T01:44:10Z",
+    "sha": "d431a52",
+    "url": "https://github.com/elsayedabosama1-cmyk/personal-assistant/commit/d431a5219a3553b1966375b5449157964a929317"
    },
    "last_run": {
     "name": "Push on main",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-02T00:09:05Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/personal-assistant/actions/runs/53220729949"
+    "updated_at": "2027-01-02T01:45:35Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/personal-assistant/actions/runs/53231244476"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -245,22 +245,22 @@
   "elsayedabosama1-cmyk/personal-radar": {
    "full_name": "elsayedabosama1-cmyk/personal-radar",
    "url": "https://github.com/elsayedabosama1-cmyk/personal-radar",
-   "pushed_at": "2027-01-01T22:38:42Z",
+   "pushed_at": "2027-01-02T06:06:51Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "data: تحديث الرادار 2027-01-01T22:38Z",
-    "author": "radar-bot",
-    "date": "2027-01-01T22:38:41Z",
-    "sha": "7de510b",
-    "url": "https://github.com/elsayedabosama1-cmyk/personal-radar/commit/7de510b63b03f5d465a3e839043b486d8f961ff5"
+    "message": "tap-test: أدلة الضغط على العناصر",
+    "author": "radar-ci",
+    "date": "2027-01-02T06:06:49Z",
+    "sha": "368c56b",
+    "url": "https://github.com/elsayedabosama1-cmyk/personal-radar/commit/368c56b5dde608633f55defc52e6a542856b28eb"
    },
    "last_run": {
-    "name": "radar-static",
+    "name": "Push on main",
     "status": "completed",
-    "conclusion": "failure",
-    "updated_at": "2027-01-01T23:00:39Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/personal-radar/actions/runs/53213001725"
+    "conclusion": "success",
+    "updated_at": "2027-01-02T06:08:57Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/personal-radar/actions/runs/53258025044"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -291,7 +291,7 @@
   "elsayedabosama1-cmyk/tagammu-gharbia": {
    "full_name": "elsayedabosama1-cmyk/tagammu-gharbia",
    "url": "https://github.com/elsayedabosama1-cmyk/tagammu-gharbia",
-   "pushed_at": "2027-01-01T19:19:37Z",
+   "pushed_at": "2027-01-02T01:48:06Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
@@ -302,11 +302,11 @@
     "url": "https://github.com/elsayedabosama1-cmyk/tagammu-gharbia/commit/3636bea9810d82eeba2caaba9abe103018bb0219"
    },
    "last_run": {
-    "name": "pages build and deployment",
+    "name": "Build APK",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-01T19:20:26Z",
-    "url": "https://github.com/elsayedabosama1-cmyk/tagammu-gharbia/actions/runs/53186875167"
+    "updated_at": "2027-01-02T01:49:32Z",
+    "url": "https://github.com/elsayedabosama1-cmyk/tagammu-gharbia/actions/runs/53231663130"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
@@ -314,22 +314,22 @@
   "elsayedabosama3/mirsad-news": {
    "full_name": "elsayedabosama3/mirsad-news",
    "url": "https://github.com/elsayedabosama3/mirsad-news",
-   "pushed_at": "2027-01-02T00:01:00Z",
+   "pushed_at": "2027-01-02T06:49:07Z",
    "private": false,
    "default_branch": "main",
    "last_commit": {
-    "message": "قراءات الأسعار: تحديث data/gold-readings.json",
-    "author": "gold-readings-bot",
-    "date": "2027-01-02T00:00:59Z",
-    "sha": "e451ca7",
-    "url": "https://github.com/elsayedabosama3/mirsad-news/commit/e451ca7542758d06afd46351a509ca5693ad7a67"
+    "message": "تحديث أسعار الذهب المحلي",
+    "author": "gold-bot",
+    "date": "2027-01-02T06:49:06Z",
+    "sha": "e4f5aa7",
+    "url": "https://github.com/elsayedabosama3/mirsad-news/commit/e4f5aa78a4d34f31dc2ba73f881c427a56dbe407"
    },
    "last_run": {
     "name": "pages build and deployment",
     "status": "completed",
     "conclusion": "success",
-    "updated_at": "2027-01-02T00:01:46Z",
-    "url": "https://github.com/elsayedabosama3/mirsad-news/actions/runs/53219970754"
+    "updated_at": "2027-01-02T06:50:07Z",
+    "url": "https://github.com/elsayedabosama3/mirsad-news/actions/runs/53262329527"
    },
    "limited": "بدون توكن: PRs/issues/branches/Dependabot غير متاحة",
    "ok": true
