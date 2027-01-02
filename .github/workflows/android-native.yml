@@ -67,32 +67,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
-            adb wait-for-device
-            adb kill-server; adb start-server; adb wait-for-device
-            sleep 5
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            echo "=== am start output:"
-            adb shell am start -W -n com.commandcenter.nativeapp/.MainActivity -e tab home || true
-            sleep 5
-            echo "=== process:"
-            adb shell pidof com.commandcenter.nativeapp || echo "no process"
-            echo "=== logcat (crash):"
-            adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL|com.commandcenter.nativeapp" | tail -60 || true
-            mkdir -p docs/native-screens
-            for t in home projects engagement more; do
-              for try in 1 2 3; do
-                adb wait-for-device || true
-                adb shell am force-stop com.commandcenter.nativeapp || true
-                adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab $t || true
-                sleep 8
-                if adb exec-out screencap -p > docs/native-screens/$t.png && [ -s docs/native-screens/$t.png ]; then
-                  echo "shot ok: $t"; break
-                else
-                  echo "retry $t ($try)"; sleep 5
-                fi
-              done
-            done
-            ls -l docs/native-screens
+            sh .github/scripts/shots-native.sh docs/native-screens
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
