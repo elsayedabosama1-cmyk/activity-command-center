@@ -169,10 +169,9 @@ internal fun HomeFootnote(state: HomeState) {
     if (state.kpis.isEmpty()) return
     val record = HomeTime.day(state.recordMillis)
     val base = when {
-        !state.statsSynced && record.isNotEmpty() -> "أرقام المشاريع والمهام من بذرة أول تشغيل ($record) — لسه ما اتزامنتش مع مخزن المهام"
-        !state.statsSynced -> "أرقام المشاريع والمهام من بذرة أول تشغيل — لسه ما اتزامنتش مع مخزن المهام"
-        record.isEmpty() -> "أرقام المشاريع والمهام من مخزن التطبيق"
-        else -> "أرقام المشاريع والمهام من مخزن التطبيق — آخر تحديث $record"
+        !state.statsSynced && record.isNotEmpty() -> "أرقام المهام من بذرة أول تشغيل ($record) — لسه ما اتزامنتش مع مخزن المهام"
+        !state.statsSynced -> "أرقام المهام من بذرة أول تشغيل — لسه ما اتزامنتش مع مخزن المهام"
+        else -> "أرقام المهام من مخزن التطبيق · المشاريع من سجل المشاريع المسجّل"
     }
     val extra = if (state.cachedSources.isNotEmpty()) " · بعض المصادر من نسخة محفوظة" else ""
     Text(
