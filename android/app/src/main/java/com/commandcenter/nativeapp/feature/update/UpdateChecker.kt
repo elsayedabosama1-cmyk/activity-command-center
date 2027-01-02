@@ -52,8 +52,6 @@ fun parseLatestRelease(json: String, currentCode: Int): UpdateInfo? {
         if (rel.optString("published_at").isBlank()) continue
         val tag = rel.optString("tag_name")
         val body = rel.optString("body")
-        val code = versionCodeOf(tag, body)
-        if (code <= currentCode) continue
         val assets = rel.optJSONArray("assets") ?: continue
         var apkName = ""
         var apkUrl = ""
@@ -67,6 +65,10 @@ fun parseLatestRelease(json: String, currentCode: Int): UpdateInfo? {
             }
         }
         if (apkUrl.isBlank()) continue
+        // رقم البناء من التاج أو نص الإصدار، ولو مش موجودين من اسم ملف الـAPK
+        var code = versionCodeOf(tag, body)
+        if (code == 0) code = versionCodeOf(apkName, "")
+        if (code <= currentCode) continue
         val info = UpdateInfo(
             versionCode = code,
             versionName = versionNameOf(tag, body),

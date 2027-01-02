@@ -25,9 +25,21 @@ class UpdateCheckerTest {
     """
 
     @Test
-    fun versionCodeComesFromTheTag() {
+    fun versionCodeComesFromTheTagOrTheBody() {
         assertEquals(18, versionCodeOf("command-center-2.3.1", "2.3.1 (versionCode 18)"))
-        assertEquals(19, versionCodeOf("command-center-2.3.2", ""))
+        assertEquals(19, versionCodeOf("command-center-2.3.2-vc19", ""))
+        // التاج من غير vc والنص فيه versionCode
+        assertEquals(19, versionCodeOf("command-center-2.3.2", "2.3.2 (versionCode 19)"))
+        // تاج ونص من غير أي رقم
+        assertEquals(0, versionCodeOf("command-center-2.3.2", ""))
+    }
+
+    @Test
+    fun versionCodeFallsBackToTheApkName() {
+        val json = """[{"tag_name":"command-center-2.3.2","draft":false,"published_at":"2027-01-02T14:37:24Z","body":"بدون رقم",
+            "assets":[{"name":"command-center-2.3.2-vc19.apk","browser_download_url":"https://github.com/x/y/releases/download/t/a.apk"}]}]"""
+        val info = parseLatestRelease(json, 18)
+        assertEquals(19, info!!.versionCode)
     }
 
     @Test
