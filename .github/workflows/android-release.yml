@@ -85,8 +85,8 @@ jobs:
           EXPECTED="32776728BDACECAEE888BE7BC52F69BEAC137AF0436A2566BB2394F5CCF8C64B"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           GOT=$("$BT/apksigner" verify --print-certs out/command-center-signed.apk \
-                | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 \
-                | tr -d ':' | tr '[:lower:]' '[:upper:]')
+                | grep -m1 -i "certificate SHA-256 digest" \
+                | sed 's/.*digest: *//' | tr -d ':\r' | tr '[:lower:]' '[:upper:]')
           echo "cert sha256: $GOT"
           echo "expected   : $EXPECTED"
           if [ "$GOT" != "$EXPECTED" ]; then
