@@ -14,3 +14,6 @@ fun arGroup(n: Long): String {
     val s = java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n)
     return ar(s)
 }
+
+// تحويل شامل على النص النهائي قبل الرسم: أي شاشة بتمرّر نصوصها من هنا
+fun arabize(text: String): String = ar(text)

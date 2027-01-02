@@ -179,5 +179,10 @@ fun loadHome(ctx: Context): HomeData {
     }
 
     val sorted = rows.sortedByDescending { it.at ?: 0L }.take(6)
-    return HomeData(sorted, stats, sources)
+    // تحويل شامل: أي رقم جوه أي نص جاي من مصدر (عنوان خبر، اسم، خطأ) بيطلع عربي-هندي
+    return HomeData(
+        rows = sorted.map { it.copy(text = ar(it.text), source = ar(it.source)) },
+        stats = stats.map { it.copy(label = ar(it.label), value = ar(it.value), hint = ar(it.hint)) },
+        sources = sources.map { it.copy(name = ar(it.name), error = it.error?.let { e -> ar(e) }) },
+    )
 }

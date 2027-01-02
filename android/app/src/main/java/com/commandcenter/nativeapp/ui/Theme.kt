@@ -1,6 +1,5 @@
 package com.commandcenter.nativeapp.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -25,6 +24,6 @@ private val LightColors = lightColorScheme(
 )
 
 @Composable
-fun CommandCenterTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun CommandCenterTheme(dark: Boolean = true, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
 }

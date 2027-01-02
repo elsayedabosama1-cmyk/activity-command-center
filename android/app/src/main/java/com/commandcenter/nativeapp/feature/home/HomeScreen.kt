@@ -21,11 +21,6 @@ fun HomeScreen(wide: Boolean) {
     val data = fakeHome()
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("الرئيسية", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "المحور الأول: الهيكل والتنقل وطبقة البيانات. الأرقام تحت تجريبية لحد ما محور الرئيسية يبدأ.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (wide) 4 else 2),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
