@@ -11,6 +11,7 @@ import { MindMap } from './MindMap';
 import { fetchLive, readCache, timeShort, timeAgo, type LiveSnapshot } from './platform/live-feed';
 import { fetchProjectActivity, isStale, type ActivityMap } from './platform/live-activity';
 import { fetchReviewData, PROJECT_REPOS, RUN_AR, type ReviewData, type RepoReview } from './platform/github-review';
+import { fetchEngagement, engagementOf, formatFetched, num, type EngagementData, type FbPage, type YtVideo } from './platform/engagement';
 import { APP_VERSION, checkForUpdate, dismissBanner, shouldShowBanner, type CheckState } from './platform/update-checker';
 import { HelpSupportScreen } from './platform/help-support';
 import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy';
@@ -18,7 +19,7 @@ import { PUBLISHING_POLICIES, PublishingDestination } from './publishing-policy'
 type Sel = { kind: string; id: string } | null;
 const NAV: [string, string, string][] = [
     ['overview', 'الرئيسية', '◈'], ['mediaops', 'إدارة المشروعات الإعلامية', '▣'], ['newsintel', 'الرصد والتحليل والتنبؤ', '⌕'], ['projects', 'المشروعات', '▤'], ['mindmap', 'الخرائط الذهنية', '✺'], ['tasks', 'المهام', '☑'],
-    ['videos', 'الفيديوهات', '▶'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['help', 'المساعدة والدعم', '⛨'], ['log', 'سجل النشاط', '≣'],
+    ['videos', 'الفيديوهات', '▶'], ['engagement', 'التفاعلات', '◔'], ['accounts', 'الحسابات', '◎'], ['rules', 'التعليمات الدائمة', '✎'], ['help', 'المساعدة والدعم', '⛨'], ['log', 'سجل النشاط', '≣'],
     ['files', 'الملفات', '❐'], ['audit', 'التدقيق اليومي', '✔'], ['settings', 'الإعدادات', '⚙'],
 ];
 const NAV_SHORT: Record<string, string> = { overview: 'الرئيسية', mediaops: 'الإعلامي', newsintel: 'الرصد', projects: 'المشروعات', mindmap: 'الخرائط' };
@@ -137,6 +138,7 @@ export function App() {
                     {view === 'mindmap' && <MindMap d={d} now={now} open={open} />}
                     {view === 'tasks' && <Tasks d={d} now={now} open={open} push={push} nid={nid} ops={ops} onReview={setReview} />}
                     {view === 'videos' && <Videos d={d} open={open} push={push} />}
+                    {view === 'engagement' && <Engagement />}
                     {view === 'accounts' && <Accounts d={d} open={open} />}
                     {view === 'rules' && <Rules d={d} insights={insights} open={open} />}
                     {view === 'log' && <Log d={d} open={open} push={push} nid={nid} />}
@@ -628,6 +630,71 @@ function Videos({ d, open, push }: any) {
             {cs.map((v: Rec) => <div key={v.id} draggable onDragStart={() => setDrag(v.id)} className={'cc-card cc-vid r-' + v.rights}><button type="button" className="cc-rowbtn" onClick={() => open('video', v.id)}><b>{v.title}</b></button><small>{pname(d, v.project)} · {v.channel}</small><span className={'cc-rt r-' + v.rights}>{RIGHTS_AR[v.rights]}</span>
                 <div className="cc-mv">{STAGES.filter((s) => s !== st).slice(0, 5).map((s) => <button type="button" key={s} onClick={() => move(v.id, s)}>{STAGE_AR[s]}</button>)}</div></div>)}</div>; })}</div>
         <p className="cc-note">«موثّق» فقط حين تُوثق الحقوق فعلا. أي حالة أخرى تُعامل كغير مخلّاة حقوقيا.</p></div>;
+}
+
+// ---------- Engagement (التفاعلات) ----------
+// كل رقم هنا من data/engagement.json (GitHub Actions كل ٣٠ دقيقة). اللي المصدر مرجّعوش بيتشال.
+function Engagement() {
+    const [data, setData] = useState<EngagementData | null>(null);
+    const [err, setErr] = useState('');
+    useEffect(() => { let alive = true; fetchEngagement().then((x) => { if (alive) setData(x); }).catch((e) => { if (alive) setErr(String((e && e.message) || e)); }); return () => { alive = false; }; }, []);
+    if (err) return <Sec title="التفاعلات"><p className="cc-err">تعذّر سحب أرقام التفاعلات الآن ({err}). مفيش أرقام قديمة بتتعرض مكانها.</p></Sec>;
+    if (!data) return <Sec title="التفاعلات"><div className="cc-skel"><i /><i /><i /></div></Sec>;
+    const pages: FbPage[] = Object.values(data.facebook || {});
+    const videos: YtVideo[] = (data.youtube && data.youtube.videos) || [];
+    const scored = pages.filter((p) => p.week).map((p) => ({ p, e: engagementOf(p.week) as number }));
+    const best = scored.length ? scored.reduce((a, b) => (b.e > a.e ? b : a)) : null;
+    const worst = scored.length ? scored.reduce((a, b) => (b.e < a.e ? b : a)) : null;
+    const withViews = videos.filter((v) => typeof v.views === 'number');
+    const vBest = withViews.length ? withViews.reduce((a, b) => ((b.views as number) > (a.views as number) ? b : a)) : null;
+    const vWorst = withViews.length ? withViews.reduce((a, b) => ((b.views as number) < (a.views as number) ? b : a)) : null;
+    const subs = data.youtube && data.youtube.channel && data.youtube.channel.subscribers_text;
+    return <>
+        <Sec title={`التفاعلات (${pages.length} صفحة · ${videos.length} فيديو)`}>
+            <p className="cc-note">كل رقم جنبه وقت سحبه من المصدر. الرقم اللي المصدر مش بيرجّعه بيتشال خالص، مش بيتحول لصفر ولا شرطة. السحب بيتم كل ٣٠ دقيقة من GitHub Actions.</p>
+            <div className="cc-note" style={{ marginBottom: 8 }}>
+                فيسبوك: {data.facebook && Object.values(data.facebook).some((p) => p.fetched_at) ? 'آخر سحب ' + formatFetched(Object.values(data.facebook).find((p) => p.fetched_at)?.fetched_at) : 'مفيش سحب ناجح'} · يوتيوب: {data.youtube && data.youtube.fetched_at ? 'آخر سحب ' + formatFetched(data.youtube.fetched_at) : 'مفيش سحب ناجح'}
+            </div>
+            {(best || worst) && <div className="cc-card">
+                <b>آخر ٧ أيام</b>
+                {best && <div><small>الأقوى: {best.p.name} · إجمالي تفاعل {num(best.e)} (لايك {num(best.p.week?.likes)} · كومنت {num(best.p.week?.comments)} · شير {num(best.p.week?.shares)})</small></div>}
+                {worst && best && worst.p.page_id !== best.p.page_id && <div><small>الأضعف: {worst.p.name} · إجمالي تفاعل {num(worst.e)} (لايك {num(worst.p.week?.likes)} · كومنت {num(worst.p.week?.comments)} · شير {num(worst.p.week?.shares)})</small></div>}
+            </div>}
+            <div className="cc-grid">
+                {pages.map((p) => <div key={p.page_id} className="cc-card">
+                    <b>{p.name}</b>
+                    {typeof p.followers === 'number' && <div><small>متابعين: {num(p.followers)}</small></div>}
+                    {p.week && <div><small>آخر ٧ أيام ({num(p.week.posts)} بوست): لايك {num(p.week.likes)} · كومنت {num(p.week.comments)} · شير {num(p.week.shares)} · إجمالي تفاعل {num(engagementOf(p.week))}</small></div>}
+                    {p.fetched_at && <small>سحب: {formatFetched(p.fetched_at)}</small>}
+                    {p.followers_error && <small className="cc-err">المتابعين مش متاحين من المصدر دلوقتي</small>}
+                </div>)}
+            </div>
+        </Sec>
+        <Sec title={`يوتيوب (${videos.length} فيديو)`}>
+            {subs ? <p className="cc-note">مشتركين القناة: {subs}، كما هو مكتوب في صفحة القناة.</p> : <p className="cc-note">عدد المشتركين مش ظاهر من المصدر دلوقتي، فمش بيتعرض.</p>}
+            {(vBest || vWorst) && <div className="cc-card">
+                <b>آخر ٧ أيام (بالفيديوهات المنشورة)</b>
+                {vBest && <div><small>الأقوى: {vBest.title} · {num(vBest.views)} مشاهدة</small></div>}
+                {vWorst && vBest && vWorst.id !== vBest.id && <div><small>الأضعف: {vWorst.title} · {num(vWorst.views)} مشاهدة</small></div>}
+            </div>}
+            <div className="cc-grid">
+                {videos.map((v) => <div key={v.id} className="cc-card">
+                    <a href={v.url} target="_blank" rel="noreferrer"><b>{v.title || v.id}</b></a>
+                    {typeof v.views === 'number' && <div><small>مشاهدات: {num(v.views)}</small></div>}
+                    {typeof v.likes === 'number' && <div><small>لايكات: {num(v.likes)}</small></div>}
+                    {v.fetched_at && <small>سحب: {formatFetched(v.fetched_at)}</small>}
+                </div>)}
+            </div>
+        </Sec>
+        <Sec title="تعريفات الأرقام">
+            <ul className="cc-note">
+                <li>تفاعل البوست = لايكات + كومنتات + مشاركات.</li>
+                <li>«آخر ٧ أيام» = البوستات المنشورة في آخر ٧ أيام من وقت السحب، مش تفاعل حدث في الأسبوع ده.</li>
+                <li>متابعين الصفحة من Graph API (followers_count). مشاهدات ولايكات الفيديو من صفحة الفيديو نفسها.</li>
+                <li>لايكات يوتيوب بتظهر بس لما الصفحة تكتبها؛ غير كده السطر بيتشال.</li>
+            </ul>
+        </Sec>
+    </>;
 }
 
 // ---------- Accounts ----------
