@@ -56,8 +56,8 @@ fun VideosScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlineCard {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlineCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle("آخر الفيديوهات المنشورة", ar(state.videos.size) + " فيديو")
                     if (state.videos.isEmpty() && !state.loading) {
                         Text("مفيش فيديوهات في الملف دلوقتي.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -110,8 +110,8 @@ fun ReposScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlineCard {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlineCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle("المستودعات", ar(state.repos.size) + " مستودع")
                     state.repos.forEach { r ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

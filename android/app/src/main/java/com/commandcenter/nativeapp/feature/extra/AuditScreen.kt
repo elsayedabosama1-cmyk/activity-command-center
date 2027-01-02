@@ -71,8 +71,8 @@ fun AuditScreen() {
             AuditCard("مستنية قرار", waiting.map { it.description to it.status }, "مفيش حاجة مستنية قرار.")
             AuditCard("اتقفلت في آخر ٢٤ ساعة", closedToday.map { it.description to it.status }, "مفيش مهام اتقفلت النهاردة.")
 
-            OutlineCard {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlineCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionTitle("مشاريع من غير نشاط ١٤ يوم", ar(quietProjects.size))
                     if (quietProjects.isEmpty()) {
                         Text("كل المشاريع فيها نشاط قريب.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -88,8 +88,8 @@ fun AuditScreen() {
                 }
             }
 
-            OutlineCard {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlineCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionTitle("مشاريع نشطة من غير خطوة تالية", ar(noNext.size))
                     if (noNext.isEmpty()) {
                         Text("كل مشروع نشط عنده خطوة تالية مكتوبة.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -106,8 +106,8 @@ fun AuditScreen() {
 
 @Composable
 private fun AuditCard(title: String, rows: List<Pair<String, String>>, empty: String) {
-    OutlineCard {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    OutlineCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle(title, ar(rows.size))
             if (rows.isEmpty()) {
                 Text(empty, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
