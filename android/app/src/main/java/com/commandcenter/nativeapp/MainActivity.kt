@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.commandcenter.nativeapp.feature.assistant.AssistantScreen
 import com.commandcenter.nativeapp.feature.engagement.EngagementScreen
 import com.commandcenter.nativeapp.feature.home.HomeScreen
 import com.commandcenter.nativeapp.feature.more.MoreScreen
@@ -44,6 +46,8 @@ enum class Tab(val key: String, val label: String, val icon: ImageVector) {
     PROJECTS("projects", "المشاريع", Icons.Filled.List),
     TASKS("tasks", "المهام", Icons.Filled.Check),
     ENGAGEMENT("engagement", "التفاعلات", Icons.Filled.ThumbUp),
+    // تاب المساعد الصوتي: نفس خادم personal-assistant وقاعدته، مش نسخة تانية.
+    ASSISTANT("assistant", "المساعد", Icons.Filled.PlayArrow),
     MORE("more", "المزيد", Icons.Filled.MoreVert),
 }
 
@@ -114,6 +118,7 @@ private fun Screen(tab: Tab, wide: Boolean, modifier: Modifier = Modifier) {
         Tab.PROJECTS -> ProjectsScreen()
         Tab.TASKS -> TasksScreen(wide = wide)
         Tab.ENGAGEMENT -> EngagementScreen()
+        Tab.ASSISTANT -> AssistantScreen(wide = wide)
         Tab.MORE -> MoreScreen()
     }
 }

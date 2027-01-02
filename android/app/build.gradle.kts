@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// التوقيع بييجي من بره المستودع: CI بيديه متغيّرات بيئة من أسرار الـworkflow،
+// ومفيش أي keystore ولا كلمة سر جوه المستودع.
+val envStorePath = System.getenv("CC_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+val envStorePassword = System.getenv("CC_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val envKeyAlias = System.getenv("CC_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val envKeyPassword = System.getenv("CC_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val hasEnvSigning = envStorePath != null && file(envStorePath).exists() &&
+    envStorePassword != null && envKeyAlias != null && envKeyPassword != null
 
 android {
     namespace = "com.commandcenter.nativeapp"
@@ -11,11 +22,25 @@ android {
         applicationId = "com.commandcenter.nativeapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "2.1.2"
+        versionCode = 8
+        versionName = "2.2.0"
+    }
+    signingConfigs {
+        if (hasEnvSigning) {
+            create("release") {
+                storeFile = file(envStorePath!!)
+                storePassword = envStorePassword
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPassword
+                enableV3Signing = true
+            }
+        }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

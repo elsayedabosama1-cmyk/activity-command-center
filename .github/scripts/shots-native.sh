@@ -21,16 +21,16 @@ sleep 6
 echo "=== pid:"; adb shell pidof com.commandcenter.nativeapp || echo "no process"
 echo "=== logcat crash lines:"
 adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL EXCEPTION" | tail -40 || true
-for t in home projects tasks engagement more; do
+for t in home projects tasks engagement assistant more; do
   for try in 1 2 3; do
     adb wait-for-device || true
     adb shell am force-stop com.commandcenter.nativeapp || true
-    adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$t" || true
+    adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$t" -e assist_id cc-emu-01 || true
     sleep 5
     # اقفل أي مربع نظام ظاهر، وتأكد إن تطبيقنا هو اللي في المقدمة
     adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-    adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$t" >/dev/null 2>&1 || true
+    adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$t" -e assist_id cc-emu-01 >/dev/null 2>&1 || true
     # وقت ثابت للمصادر: الإيموليتور بطيء والتحميل بياخد ثواني
     sleep 22
     echo "focus: $(adb shell dumpsys window | grep -m1 mCurrentFocus || true)"
