@@ -49,9 +49,9 @@ class AssistantApiTest {
             fail("لازم يرمي استثناء على 503")
         } catch (e: AssistantException) {
             assertEquals(503, e.code)
-            assertTrue(e.message!!.contains("d1_read_limit"))
-            assertTrue(e.message!!.contains("٢ بعد الفجر"))
+            assertEquals("هنرجع نتصل لوحدنا، جرّب تاني بعد شوية.", e.message)
             assertEquals(AssistantFailure.TITLE_QUOTA, AssistantFailure.title(e.code, e.body))
+            assertTrue(AssistantFailure.detail(e.code, e.body).contains("d1_read_limit"))
         }
     }
 
@@ -70,8 +70,10 @@ class AssistantApiTest {
         } catch (e: AssistantException) {
             assertEquals(500, e.code)
             assertEquals(AssistantFailure.TITLE_QUOTA, AssistantFailure.title(e.code, e.body))
-            assertTrue(e.message!!.contains("٢ بعد الفجر"))
-            assertTrue(e.message!!.contains("تعذر إكمال الطلب"))
+            assertEquals("هنرجع نتصل لوحدنا، جرّب تاني بعد شوية.", e.message)
+            val detail = AssistantFailure.detail(e.code, e.body)
+            assertTrue(detail.contains("HTTP 500"))
+            assertTrue(detail.contains("تعذر إكمال الطلب"))
         }
     }
 

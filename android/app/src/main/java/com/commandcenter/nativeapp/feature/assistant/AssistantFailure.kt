@@ -29,21 +29,21 @@ object AssistantFailure {
         else -> TITLE_GENERIC
     }
 
-    fun message(code: Int, body: String): String {
-        val fromServer = runCatching {
-            org.json.JSONObject(body).optString("message")
-        }.getOrNull().orEmpty().trim().trimEnd('.', '،', ' ').ifBlank { "" }
-        return when {
-            isBusy(code, body) ->
-                "السيرفر راجع خطأ مؤقت (HTTP " + code + ")" +
-                    (if (fromServer.isBlank()) "." else ": " + fromServer + ". ") +
-                    " الخدمة مش قادرة تقرا من قاعدة البيانات دلوقتي — لو ده بسبب حصة القراءة اليومية (d1_read_limit) " +
-                    "بترجع لوحدها بعد ٢ بعد الفجر بتوقيت القاهرة، والتطبيق هيتصل تلقائيًا أول ما ترجع. " +
-                    "جرّب «جرّب تاني» بعد كده، ولو الخطأ فضل بعد ٢ الفجر يبقى محتاج مراجعة من ناحية السيرفر."
-            code == 401 -> "الجلسة انتهت، بنسجّل الجهاز من جديد تلقائيًا. جرّب تحديث."
-            code == 0 -> "التطبيق مش قادر يوصل للسيرفر. اتأكد من الإنترنت وجرّب تحديث."
-            else -> fromServer.ifBlank { "تعذر الاتصال بالمساعد (HTTP " + code + ")." }
-        }
+    fun message(code: Int, body: String): String = when {
+        isBusy(code, body) -> "هنرجع نتصل لوحدنا، جرّب تاني بعد شوية."
+        code == 401 -> "الجلسة انتهت، بنسجّل الجهاز من جديد تلقائيًا. جرّب تحديث."
+        code == 0 -> "التطبيق مش قادر يوصل للسيرفر. اتأكد من الإنترنت وجرّب تحديث."
+        else -> "مش قادرين نكمل الطلب دلوقتي. جرّب تاني بعد شوية."
+    }
+
+    // التفاصيل التقنية: سطر صغير تحت الرسالة، مش في وش المستخدم.
+    fun detail(code: Int, body: String): String {
+        val server = runCatching { org.json.JSONObject(body).optString("message") }
+            .getOrNull().orEmpty().trim().trimEnd('.', '،', ' ')
+        val parts = mutableListOf("HTTP " + code)
+        if (server.isNotBlank()) parts += server
+        if (isBusy(code, body)) parts += "d1_read_limit"
+        return parts.joinToString(" · ")
     }
 
     // للاستخدام في الشاشة: عنوان + شرح

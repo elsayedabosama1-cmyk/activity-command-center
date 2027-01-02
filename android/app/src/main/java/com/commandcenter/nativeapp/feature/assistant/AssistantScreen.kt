@@ -70,6 +70,7 @@ fun AssistantScreen(wide: Boolean = false) {
     var data by remember { mutableStateOf<AssistData?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var errorTitle by remember { mutableStateOf<String?>(null) }
+    var errorDetail by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var refreshKey by remember { mutableStateOf(0) }
     var recording by remember { mutableStateOf(false) }
@@ -88,6 +89,7 @@ fun AssistantScreen(wide: Boolean = false) {
             val (title, body) = AssistantFailure.describe(e)
             errorTitle = title
             error = body
+            errorDetail = if (e is AssistantException) AssistantFailure.detail(e.code, e.body) else ""
         } finally {
             loading = false
         }
@@ -176,6 +178,7 @@ fun AssistantScreen(wide: Boolean = false) {
                 body = ar(error.orEmpty()),
                 actionLabel = "جرّب تاني",
                 onAction = { refreshKey += 1 },
+                footnote = errorDetail.ifBlank { null },
             )
             return@Rtl
         }

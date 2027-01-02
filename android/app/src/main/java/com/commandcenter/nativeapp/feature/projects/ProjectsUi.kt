@@ -131,6 +131,7 @@ fun EmptyState(
     body: String,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    footnote: String? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 32.dp),
@@ -162,6 +163,16 @@ fun EmptyState(
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(18.dp))
             Button(onClick = onAction) { Text(actionLabel) }
+        }
+        // تفاصيل تقنية صغيرة تحت، مش في وش المستخدم
+        if (!footnote.isNullOrBlank()) {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = footnote,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
