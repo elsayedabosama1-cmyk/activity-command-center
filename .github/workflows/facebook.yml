@@ -1,0 +1,85 @@
+name: Facebook pages sync
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull latest post per page into data/facebook.json
+        env:
+          FB_TOKEN: ${{ secrets.FB_USER_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import json, os, urllib.request, urllib.parse, datetime, pathlib
+          token = os.environ.get('FB_TOKEN', '').strip()
+          pages = [
+              ('P02', 'مرصد الاقتصادية', '1475210439010063'),
+              ('P03', 'By the way', '111570231877045'),
+              ('P04', 'بتوقيت المحلة', '892320017458135'),
+              ('P06', 'حزب التجمع الوطني - الغربية', '1171295809393770'),
+              ('P05', 'أحمد بلال البرلسي', '1579361805610086'),
+          ]
+          path = pathlib.Path('data/facebook.json')
+          prev = {}
+          if path.exists():
+              try:
+                  prev = json.loads(path.read_text(encoding='utf-8')).get('pages', {})
+              except Exception:
+                  prev = {}
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
+          out = {'generated_at': now, 'ok': bool(token), 'pages': {}, 'source': 'graph.facebook.com'}
+          if not token:
+              out['error'] = 'FB_USER_TOKEN secret مش مضبوط'
+              for pid, name, page_id in pages:
+                  out['pages'][pid] = prev.get(pid) or {'name': name, 'page_id': page_id, 'status': 'no_token'}
+          else:
+              for pid, name, page_id in pages:
+                  rec = {'name': name, 'page_id': page_id}
+                  try:
+                      q = urllib.parse.urlencode({
+                          'fields': 'id,message,created_time,permalink_url',
+                          'limit': '1',
+                          'access_token': token,
+                      })
+                      url = f'https://graph.facebook.com/v21.0/{page_id}/posts?{q}'
+                      with urllib.request.urlopen(url, timeout=30) as r:
+                          data = json.loads(r.read().decode('utf-8'))
+                      items = data.get('data') or []
+                      if items:
+                          it = items[0]
+                          rec.update({
+                              'status': 'ok',
+                              'post_at': it.get('created_time'),
+                              'text': (it.get('message') or '')[:180],
+                              'url': it.get('permalink_url') or f'https://www.facebook.com/{page_id}',
+                              'fetched_at': now,
+                          })
+                      else:
+                          rec.update({'status': 'empty', 'fetched_at': now})
+                  except Exception as e:
+                      old = prev.get(pid) or {}
+                      rec.update({'status': 'error', 'error': str(e)[:120], 'fetched_at': old.get('fetched_at')})
+                      for k in ('post_at', 'text', 'url'):
+                          if old.get(k):
+                              rec[k] = old[k]
+                  out['pages'][pid] = rec
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+          print('ok' if out['ok'] else 'no token', {k: v.get('status') for k, v in out['pages'].items()})
+          PYCODE
+      - name: Commit if changed
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/facebook.json
+          git diff --quiet --cached || git commit -m "facebook: تحديث آخر بوست لكل صفحة"
+          git push

@@ -3,6 +3,7 @@
 const GH = 'https://api.github.com/repos/';
 const NEWS_URL = 'https://elsayedabosama3.github.io/mirsad-news/data/news.json';
 const YT_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/youtube.json';
+const FB_URL = 'https://raw.githubusercontent.com/elsayedabosama1-cmyk/activity-command-center/main/data/facebook.json';
 
 export type ProjectActivity = { at: string; label: string; source: string; url: string; title?: string; empty?: boolean };
 export type ActivityMap = Record<string, ProjectActivity>;
@@ -68,6 +69,26 @@ async function youtubeLatest(): Promise<ProjectActivity | null> {
     }
 }
 
+// فيسبوك: التوكن بيقعد في GitHub Secrets، والـAction بيسحب آخر بوست لكل صفحة
+// ويكتب data/facebook.json. التطبيق بيقرا الملف بس — مفيش أي توكن جوه الـAPK.
+async function facebookPages(): Promise<ActivityMap> {
+    const map: ActivityMap = {};
+    try {
+        const d = await getJson(FB_URL);
+        const pages = (d && d.pages) || {};
+        for (const pid of Object.keys(pages)) {
+            const rec = pages[pid] || {};
+            const name = String(rec.name || 'صفحة فيسبوك');
+            if (rec.status === 'ok' && rec.post_at) {
+                map[pid] = { at: iso(rec.post_at) || '', label: 'آخر بوست على فيسبوك — ' + name, source: 'facebook.com', url: String(rec.url || ''), title: String(rec.text || '') };
+            } else if (rec.status === 'empty') {
+                map[pid] = { at: '', label: 'الصفحة متربطة — مفيش نشاط مسجّل', source: 'facebook.com', url: '', empty: true };
+            }
+        }
+    } catch { /* الملف لسه مش موجود: نسيبه بدون مصدر بدل ما نخترع تاريخ */ }
+    return map;
+}
+
 export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors: string[] }> {
     const map: ActivityMap = {};
     const errors: string[] = [];
@@ -85,6 +106,8 @@ export async function fetchProjectActivity(): Promise<{ map: ActivityMap; errors
     }));
     const yt = await youtubeLatest();
     if (yt) map['P17'] = yt;
+    const fb = await facebookPages();
+    Object.assign(map, fb);
     return { map, errors };
 }
 
