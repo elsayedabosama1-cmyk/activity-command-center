@@ -399,21 +399,21 @@ function Overview({ d, k, now, open, go, activity }: any) {
     const days: [string, number][] = []; for (let i = 11; i >= 0; i--) { const dt = new Date(now.getTime() - i * 86400000); const key = cairoDay(dt); days.push([key, d.events.filter((e: Rec) => cairoDay(e.at) === key).length]); }
     const maxD = Math.max(1, ...days.map((x) => x[1]));
     return <div className="cc-grid">
+        <NowStrip d={d} activity={activity} />
         <div className="cc-kpis">
             <Kpi label="مشاريع نشطة" value={k.activeProjects} onClick={() => go('projects')} />
             <Kpi label="مهام مفتوحة" value={k.openTasks} hint="تشمل بانتظار قرار ومتعثر" onClick={() => go('tasks')} />
             <Kpi label="مهام متأخرة" value={k.overdue} tone="er" hint={d.tasks.some((t: Rec) => t.due) ? '' : 'لا تواريخ استحقاق مسجلة'} onClick={() => go('tasks')} />
             <Kpi label="مهام مكتملة" value={k.completed} tone="ok" onClick={() => go('tasks')} />
-            <Kpi label={staleData ? `طلبات يوم ${fmtDate(d.generatedAt)}` : 'طلبات اليوم'} value={k.requestsToday} tone="vi" onClick={() => go('log')} />
             <Kpi label="فيديوهات قيد المراجعة" value={k.videosReview} tone="vi" onClick={() => go('videos')} />
             <Kpi label="فيديوهات منشورة" value={k.videosPublished} tone="ok" onClick={() => go('videos')} />
             <Kpi label="قرارات معلّقة" value={k.pendingDecisions} tone="wa" onClick={() => go('tasks')} />
             <Kpi label="أنشطة متعثرة" value={k.blocked} tone="er" onClick={() => go('tasks')} />
             <Kpi label="حالتها غير مؤكدة" value={k.unverified} tone="vi" hint="اضغط لتقرر" onClick={() => go('tasks')} />
         </div>
+        <p className="cc-note">أرقام الكروت دي من سجل التطبيق المحلي بتاريخ {fmtDate(d.generatedAt)} — مش أرقام حية.</p>
         <Sec title="مهام حسب الحالة"><div className="cc-bars">{byStatus.map(([s, n]) => <div key={s}><span>{s}</span><div className="cc-bar"><i style={{ width: (n / maxS) * 100 + '%' }} /></div><b>{n}</b></div>)}</div></Sec>
         <Sec title={staleData ? `الأحداث في السجل — آخر 12 يوما لحد ${fmtDate(d.generatedAt)}` : 'الأحداث آخر 12 يوما'}><div className="cc-col">{days.map(([key, n]) => <div key={key} title={key + ': ' + n}><i style={{ height: Math.max(2, (n / maxD) * 100) + '%' }} /><small>{key.slice(8)}</small><b>{n}</b></div>)}</div></Sec>
-        <NowStrip d={d} activity={activity} />
         <Sec title={`الجدول الزمني (آخر ${shown.length} من ${d.events.length} حدث)`}>
             <div className="cc-filters">
                 <select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">كل المشاريع</option>{d.projects.map((p: Rec) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
