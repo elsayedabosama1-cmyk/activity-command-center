@@ -3,6 +3,7 @@
 # لأن reactivecircus بينفّذ كل سطر لوحده (الـloop متعدد الأسطر بيتقطع).
 set -u
 OUT=${1:-docs/native-screens}
+PREFIX=${2:-}
 mkdir -p "$OUT"
 adb wait-for-device
 adb kill-server; adb start-server; adb wait-for-device
@@ -23,7 +24,7 @@ for t in home projects engagement more; do
     adb shell am force-stop com.commandcenter.nativeapp || true
     adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab "$t" || true
     sleep 8
-    if adb exec-out screencap -p > "$OUT/$t.png" && [ -s "$OUT/$t.png" ]; then
+    if adb exec-out screencap -p > "$OUT/${PREFIX:+$PREFIX-}$t.png" && [ -s "$OUT/${PREFIX:+$PREFIX-}$t.png" ]; then
       echo "shot ok: $t"
       break
     fi

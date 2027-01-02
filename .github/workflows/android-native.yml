@@ -15,6 +15,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            profile: pixel_4
+          - name: tablet
+            profile: "Nexus 10"
     steps:
       - uses: actions/checkout@v4
 
@@ -64,10 +72,12 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: ${{ matrix.profile }}
+          emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
-            sh .github/scripts/shots-native.sh docs/native-screens
+            sh .github/scripts/shots-native.sh docs/native-screens ${{ matrix.name }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -78,6 +88,7 @@ jobs:
           retention-days: 14
 
       - name: Commit screenshots
+        if: always()
         run: |
           git config user.name "feed-bot"
           git config user.email "actions@users.noreply.github.com"
