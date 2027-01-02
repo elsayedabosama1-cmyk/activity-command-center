@@ -26,6 +26,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # الحزمة "tools" اتشالت من مستودع SDK، والـaction الافتراضي بيطلبها فبيفشل
+          packages: 'platform-tools'
 
       - name: Install platform and build tools
         run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
