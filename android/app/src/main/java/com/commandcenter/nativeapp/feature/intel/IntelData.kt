@@ -3,6 +3,7 @@ package com.commandcenter.nativeapp.feature.intel
 import android.content.Context
 import com.commandcenter.nativeapp.data.Cache
 import com.commandcenter.nativeapp.data.Net
+import com.commandcenter.nativeapp.ui.ar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -277,4 +278,123 @@ object LiveIntel {
     }
 
     private fun reason(e: Throwable): String = e.message ?: "تعذر الجلب"
+}
+
+// ---------- البحث في وحدة الاستخبارات ----------
+// بحث بالكلام في الأخبار وإشارات الرادار ومنشوراتها وأسعار الذهب. دالة خالصة
+// عشان تتختبر من غير شاشة ولا شبكة.
+
+enum class HitKind(val label: String) { NEWS("خبر"), TOPIC("إشارة"), ITEM("منشور"), GOLD("سعر") }
+
+data class SearchHit(
+    val id: String,
+    val kind: HitKind,
+    val title: String,
+    val subtitle: String,
+    val at: Long,
+    val body: String,
+    val url: String,
+)
+
+private fun norm(text: String): String =
+    text.trim().lowercase().replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
+
+private fun matches(query: String, vararg fields: String): Boolean {
+    if (query.isBlank()) return false
+    val q = norm(query)
+    return fields.any { norm(it).contains(q) }
+}
+
+fun searchAll(state: LiveState, query: String, kind: HitKind? = null): List<SearchHit> {
+    val q = query.trim()
+    if (q.isEmpty()) return emptyList()
+    val out = ArrayList<SearchHit>()
+
+    state.news.forEach { n ->
+        if (matches(q, n.title, n.body, n.cat, n.src)) {
+            out += SearchHit(
+                id = "news:" + n.id,
+                kind = HitKind.NEWS,
+                title = n.title,
+                subtitle = n.src + " · " + n.cat,
+                at = n.at,
+                body = n.body,
+                url = n.url,
+            )
+        }
+    }
+
+    state.radar?.topics?.forEach { t ->
+        val itemHit = t.items.any { matches(q, it.title, it.excerpt, it.sourceName) }
+        if (matches(q, t.title, t.summary, t.category, t.trendStateLabel, t.sentiment) || itemHit) {
+            out += SearchHit(
+                id = "topic:" + t.id,
+                kind = HitKind.TOPIC,
+                title = t.title,
+                subtitle = ar(t.sourceCount) + " مصدر · " + ar(t.itemCount) + " منشور" +
+                    (if (t.trendStateLabel.isBlank()) "" else " · " + t.trendStateLabel),
+                at = parseIsoPublic(t.lastActivityAt) ?: 0L,
+                body = t.summary.ifBlank { t.items.joinToString(" · ") { it.title } },
+                url = t.items.firstOrNull()?.url.orEmpty(),
+            )
+        }
+        t.items.forEach { item ->
+            if (matches(q, item.title, item.excerpt, item.sourceName, item.platform)) {
+                out += SearchHit(
+                    id = "item:" + item.id + ":" + t.id,
+                    kind = HitKind.ITEM,
+                    title = item.title,
+                    subtitle = item.sourceName.ifBlank { "مصدر" } + " · " + t.title,
+                    at = parseIsoPublic(item.publishedAt) ?: 0L,
+                    body = item.excerpt,
+                    url = item.url,
+                )
+            }
+        }
+    }
+
+    state.gold?.let { g ->
+        val karatText = listOf("24", "21", "18").joinToString(" · ") { k ->
+            val row = g.karat[k]
+            if (row == null) "" else "عيار " + k + ": " + row.sell.toLong()
+        }
+        val hay = "ذهب عيار سعر جرام gold " + karatText + " " + (g.pound?.toLong()?.toString() ?: "")
+        if (matches(q, hay)) {
+            out += SearchHit(
+                id = "gold",
+                kind = HitKind.GOLD,
+                title = "أسعار الذهب الآن",
+                subtitle = if (g.confirmed) "مؤكد" else "قيد التأكيد",
+                at = parseIsoPublic(g.updatedAt) ?: 0L,
+                body = karatText +
+                    (g.pound?.let { " · الجنيه الذهب: " + it.toLong() } ?: "") +
+                    (g.usdEgp?.let { " · دولار الصاغة: " + it } ?: ""),
+                url = "",
+            )
+        }
+    }
+
+    val filtered = if (kind == null) out else out.filter { it.kind == kind }
+    return filtered.sortedByDescending { it.at }
+}
+
+// تحويل وقت ISO من غير الاعتماد على شاشة: نفس المنطق الموجود في الرصد.
+fun parseIsoPublic(iso: String): Long? {
+    if (iso.isBlank()) return null
+    val patterns = listOf(
+        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+        "yyyy-MM-dd'T'HH:mm:ssXXX",
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+    )
+    for (p in patterns) {
+        val f = java.text.SimpleDateFormat(p, java.util.Locale.US)
+        if (p.endsWith("'Z'")) f.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        try {
+            val d = f.parse(iso) ?: continue
+            return d.time
+        } catch (_: Exception) {
+        }
+    }
+    return null
 }

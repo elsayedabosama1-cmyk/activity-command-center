@@ -63,12 +63,13 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AssistantScreen(wide: Boolean = false) {
     val ctx = LocalContext.current
-    val api = remember { AssistantApi(ctx) }
+    val api = remember { AssistantApi.forContext(ctx) }
     val recorder = remember { AssistantRecorder(ctx) }
     val scope = rememberCoroutineScope()
 
     var data by remember { mutableStateOf<AssistData?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var errorTitle by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var refreshKey by remember { mutableStateOf(0) }
     var recording by remember { mutableStateOf(false) }
@@ -82,8 +83,11 @@ fun AssistantScreen(wide: Boolean = false) {
         error = null
         try {
             data = withContext(Dispatchers.IO) { api.load() }
+            errorTitle = null
         } catch (e: Exception) {
-            error = e.message ?: "تعذر الاتصال بالمساعد."
+            val (title, body) = AssistantFailure.describe(e)
+            errorTitle = title
+            error = body
         } finally {
             loading = false
         }
@@ -168,7 +172,7 @@ fun AssistantScreen(wide: Boolean = false) {
         if (data == null && error != null && !loading) {
             EmptyState(
                 icon = Icons.Filled.Info,
-                title = "المساعد مش متصل",
+                title = errorTitle ?: AssistantFailure.TITLE_GENERIC,
                 body = ar(error.orEmpty()),
                 actionLabel = "جرّب تاني",
                 onAction = { refreshKey += 1 },

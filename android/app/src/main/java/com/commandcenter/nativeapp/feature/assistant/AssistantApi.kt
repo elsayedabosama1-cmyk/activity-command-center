@@ -12,24 +12,111 @@ import java.security.MessageDigest
 // نفس خادم المساعد الصوتي بالحرف: مفيش Worker تاني ولا D1 تانية.
 const val ASSISTANT_BASE = "https://personal-assistant.elsayedabosama1.workers.dev"
 
-class AssistantException(val code: Int, message: String) : Exception(message)
+class AssistantException(val code: Int, message: String, val body: String = "") : Exception(message)
+
+// ---------- طبقة النقل: مفصولة عن المنطق عشان الاختبار يحاكي 503 و200 من غير شبكة ----------
+
+class AssistantRequest(
+    val path: String,
+    val method: String,
+    val body: String?,
+    val contentType: String?,
+    val file: File?,
+    val token: String?,
+)
+
+class AssistantResponse(val code: Int, val body: String)
+
+fun interface AssistantTransport {
+    fun call(request: AssistantRequest): AssistantResponse
+}
+
+class HttpTransport : AssistantTransport {
+    override fun call(request: AssistantRequest): AssistantResponse {
+        val conn = (URL(ASSISTANT_BASE + request.path).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20000
+            readTimeout = 120000
+            requestMethod = request.method
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "command-center-native")
+            request.token?.let { setRequestProperty("Authorization", "Bearer " + it) }
+        }
+        try {
+            if (request.body != null || request.file != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", request.contentType ?: "application/json")
+                conn.outputStream.use { out ->
+                    if (request.file != null) {
+                        request.file.inputStream().use { input -> input.copyTo(out) }
+                    } else {
+                        out.write(request.body.orEmpty().toByteArray())
+                    }
+                }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            return AssistantResponse(code, text)
+        } finally {
+            conn.disconnect()
+        }
+    }
+}
+
+// ---------- تخزين محلي (توكن + معرّف التركيب) ----------
+
+interface AssistantStore {
+    fun get(key: String): String?
+    fun put(key: String, value: String)
+}
+
+class PrefsAssistantStore(private val ctx: Context) : AssistantStore {
+
+    private fun prefs() = ctx.applicationContext.getSharedPreferences("cc_assistant", Context.MODE_PRIVATE)
+
+    override fun get(key: String): String? = prefs().getString(key, null)
+
+    override fun put(key: String, value: String) {
+        prefs().edit().putString(key, value).apply()
+    }
+
+    // معرّف تركيب ثابت مبني على ANDROID_ID: نفس الجهاز بيرجّع نفس المعرّف.
+    fun deviceSeed(): String = runCatching {
+        Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID)
+    }.getOrNull().orEmpty().ifBlank { "command-center" }
+}
 
 /**
  * عميل الـAPI بتاع المساعد. المسارات والتسجيل التلقائي زي تطبيق personal-assistant،
  * فالتاب ده بيقرا ويكتب في نفس قاعدة البيانات اللي التطبيق القديم بيكتب فيها.
  */
-class AssistantApi(private val ctx: Context) {
+class AssistantApi(
+    private val store: AssistantStore,
+    private val transport: AssistantTransport = HttpTransport(),
+    private val forcedInstallId: String? = null,
+    private val deviceSeed: String = "command-center",
+) {
 
-    private fun prefs() =
-        ctx.applicationContext.getSharedPreferences("cc_assistant", Context.MODE_PRIVATE)
+    companion object {
+        // المُنشئ الحقيقي للتطبيق: بيقرا معرّف التركيب من الجهاز نفسه.
+        fun forContext(ctx: Context): AssistantApi {
+            val store = PrefsAssistantStore(ctx)
+            return AssistantApi(
+                store = store,
+                transport = HttpTransport(),
+                forcedInstallId = (ctx as? Activity)?.intent?.getStringExtra("assist_id"),
+                deviceSeed = store.deviceSeed(),
+            )
+        }
+    }
 
     private var token: String?
-        get() = prefs().getString("token", null)
+        get() = store.get("token")
         set(value) {
-            prefs().edit().putString("token", value).apply()
+            if (value == null) store.put("token", "") else store.put("token", value)
         }
 
-    fun deviceLabel(): String = prefs().getString("device_label", null) ?: "مركز القيادة"
+    fun deviceLabel(): String = store.get("device_label") ?: "مركز القيادة"
 
     /**
      * معرّف تركيب ثابت: نفس الجهاز بيرجّع نفس المعرّف، فالتسجيل التلقائي مش بيتكرر
@@ -37,17 +124,13 @@ class AssistantApi(private val ctx: Context) {
      * (extra اسمه assist_id) عشان كل تشغيلات الإيموليتور تبقى جهاز واحد.
      */
     fun installId(): String {
-        val forced = (ctx as? Activity)?.intent?.getStringExtra("assist_id")
-        if (!forced.isNullOrBlank()) return forced.take(64)
-        val stored = prefs().getString("install_id", null)
+        if (!forcedInstallId.isNullOrBlank()) return forcedInstallId.take(64)
+        val stored = store.get("install_id")
         if (!stored.isNullOrBlank()) return stored
-        val androidId = runCatching {
-            Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID)
-        }.getOrNull().orEmpty()
-        val seed = androidId.ifBlank { "command-center" } + "|command-center"
+        val seed = deviceSeed + "|command-center"
         val hash = MessageDigest.getInstance("SHA-256").digest(seed.toByteArray())
         val id = "cc-" + hash.joinToString("") { b -> "%02x".format(b) }.take(24)
-        prefs().edit().putString("install_id", id).apply()
+        store.put("install_id", id)
         return id
     }
 
@@ -58,7 +141,7 @@ class AssistantApi(private val ctx: Context) {
             .toString()
         val body = raw("/api/auth/auto", "POST", payload, "application/json", null, withAuth = false)
         val fresh = runCatching { JSONObject(body).optString("token") }.getOrDefault("")
-        if (fresh.isBlank()) throw AssistantException(0, "التسجيل رجع من غير توكن.")
+        if (fresh.isBlank()) throw AssistantException(0, "التسجيل رجع من غير توكن.", body)
         token = fresh
         return fresh
     }
@@ -71,49 +154,29 @@ class AssistantApi(private val ctx: Context) {
         file: File?,
         withAuth: Boolean = true,
     ): String {
-        val conn = (URL(ASSISTANT_BASE + path).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 20000
-            readTimeout = 120000
-            requestMethod = method
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "command-center-native")
-            if (withAuth) token?.let { setRequestProperty("Authorization", "Bearer " + it) }
+        val res = transport.call(
+            AssistantRequest(
+                path = path,
+                method = method,
+                body = body,
+                contentType = contentType,
+                file = file,
+                token = if (withAuth) store.get("token")?.takeIf { it.isNotBlank() } else null,
+            )
+        )
+        if (res.code == 401) {
+            token = null
+            throw AssistantException(401, AssistantFailure.message(401, res.body), res.body)
         }
-        try {
-            if (body != null || file != null) {
-                conn.doOutput = true
-                conn.setRequestProperty("Content-Type", contentType ?: "application/json")
-                conn.outputStream.use { out ->
-                    if (file != null) {
-                        file.inputStream().use { input -> input.copyTo(out) }
-                    } else {
-                        out.write(body.orEmpty().toByteArray())
-                    }
-                }
-            }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code == 401) {
-                token = null
-                throw AssistantException(401, "الجلسة انتهت، بيتم التسجيل من جديد.")
-            }
-            if (code !in 200..299) {
-                val message = runCatching { JSONObject(text).optString("message") }.getOrDefault("")
-                throw AssistantException(
-                    code,
-                    message.ifBlank { "تعذر الاتصال بالمساعد (HTTP " + code + ")." },
-                )
-            }
-            return text
-        } finally {
-            conn.disconnect()
+        if (res.code !in 200..299) {
+            throw AssistantException(res.code, AssistantFailure.message(res.code, res.body), res.body)
         }
+        return res.body
     }
 
     // أي 401 بيعمل تسجيل تلقائي جديد ويعيد المحاولة مرة واحدة، زي التطبيق القديم.
     private fun <T> authed(block: () -> T): T {
-        if (token == null) enroll()
+        if (store.get("token").isNullOrBlank()) enroll()
         return try {
             block()
         } catch (e: AssistantException) {
@@ -158,7 +221,7 @@ class AssistantApi(private val ctx: Context) {
         val id = runCatching {
             JSONObject(created).optJSONObject("recording")?.optString("id")
         }.getOrNull().orEmpty()
-        if (id.isBlank()) throw AssistantException(0, "الخادم مرجّعش معرّف التسجيل.")
+        if (id.isBlank()) throw AssistantException(0, "الخادم مرجّعش معرّف التسجيل.", created)
         id
     }
 
