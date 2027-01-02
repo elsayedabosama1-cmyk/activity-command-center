@@ -1,0 +1,83 @@
+name: home-shots
+
+# لقطات الرئيسية من بناء واحد: التطبيق بيتبني مرة، وبعدها إيموليتور تليفون
+# وإيموليتور تابلت في نفس الجوب — عشان اللقطتين يبقوا من نفس الـAPK بالظبط.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ native/home-v2 ]
+    paths:
+      - ".github/workflows/home-shots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install platform, build tools and emulator
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble debug APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+
+      - name: Phone home
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_4
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk && mkdir -p shots && for i in 1 2 3; do adb shell am force-stop com.commandcenter.nativeapp || true; adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab home && break || sleep 5; done; sleep 8; adb exec-out screencap -p > shots/phone-home.png; ls -l shots
+
+      - name: Tablet home
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: "Nexus 10"
+          emulator-boot-timeout: 900
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk && mkdir -p shots && for i in 1 2 3; do adb shell am force-stop com.commandcenter.nativeapp || true; adb shell am start -n com.commandcenter.nativeapp/.MainActivity -e tab home && break || sleep 5; done; sleep 8; adb exec-out screencap -p > shots/tablet-home.png; ls -l shots
+
+      - name: Commit shots
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add shots
+          git diff --quiet --cached || git commit -m "shots: الرئيسية (تليفون + تابلت) من نفس البناء"
+          git pull --rebase --autostash || true
+          git push || true
